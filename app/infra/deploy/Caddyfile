@@ -1,8 +1,9 @@
 # Caddy obtains and renews the HTTPS certificate automatically (Let's Encrypt).
 # DNS for every configured API hostname must point at this server.
+# Use the exact container name: the nandivex-api container is also on this network and answers to "api".
 {$API_HOSTS} {
 	encode gzip
-	reverse_proxy api:4000
+	reverse_proxy parakh-api-1:4000
 }
 
 # NandiVex company API (separate stack in /opt/nandivex; its container joins parakh_default as nandivex-api).

@@ -11,6 +11,6 @@ enable_deletion_protection  = true
 # The account budget already exists in this AWS account.
 create_account_budget = false
 
-github_repository           = "devxjitin/parakh-platform"
-github_immutable_subject    = "devxjitin@292993567/parakh-platform@1469649163" # in case the immutable OIDC subject is on
+github_repository           = "devxjitin/nandirank-platform"
+github_immutable_subject    = "devxjitin@292993567/nandirank-platform@1469649163" # in case the immutable OIDC subject is on
 create_github_oidc_provider = false                                            # already exists in this AWS account

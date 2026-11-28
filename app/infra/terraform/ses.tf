@@ -49,21 +49,10 @@ resource "aws_sns_topic_subscription" "ses_events_api" {
   endpoint  = var.ses_events_endpoint
 }
 
-# NandiRank sending identity. It sits beside the Parakh identity (which stays verified, so mail keeps
-# flowing during the move). Once its DNS records verify, set SES_FROM_EMAIL to no-reply@<domain_name>.
-resource "aws_sesv2_email_identity" "brand" {
-  count          = var.domain_name != "" && var.domain_name != local.email_domain ? 1 : 0
-  email_identity = var.domain_name
-
-  dkim_signing_attributes {
-    next_signing_key_length = "RSA_2048_BIT"
-  }
-}
-
-# Custom MAIL FROM (mail.<domain>) so SPF aligns with the brand domain.
-resource "aws_sesv2_email_identity_mail_from_attributes" "brand" {
-  count                  = length(aws_sesv2_email_identity.brand)
-  email_identity         = aws_sesv2_email_identity.brand[0].email_identity
-  mail_from_domain       = "mail.${var.domain_name}"
+# Custom MAIL FROM (mail.<domain>) so SPF aligns with the sending domain.
+resource "aws_sesv2_email_identity_mail_from_attributes" "domain" {
+  count                  = length(aws_sesv2_email_identity.domain)
+  email_identity         = aws_sesv2_email_identity.domain[0].email_identity
+  mail_from_domain       = "mail.${local.email_domain}"
   behavior_on_mx_failure = "USE_DEFAULT_VALUE"
 }

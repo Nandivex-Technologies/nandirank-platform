@@ -108,21 +108,10 @@ output "site_certificate_validation_records" {
   ] : []
 }
 
-output "brand_ses_dkim_records" {
-  description = "DNS CNAMEs that verify the brand (NandiRank) SES identity."
-  value = length(aws_sesv2_email_identity.brand) > 0 ? [
-    for t in aws_sesv2_email_identity.brand[0].dkim_signing_attributes[0].tokens : {
-      name  = "${t}._domainkey.${var.domain_name}"
-      type  = "CNAME"
-      value = "${t}.dkim.amazonses.com"
-    }
-  ] : []
-}
-
-output "brand_mail_from_records" {
-  description = "DNS records for the brand custom MAIL FROM domain."
-  value = length(aws_sesv2_email_identity.brand) > 0 ? [
-    { name = "mail.${var.domain_name}", type = "MX", value = "10 feedback-smtp.${var.region}.amazonses.com" },
-    { name = "mail.${var.domain_name}", type = "TXT", value = "v=spf1 include:amazonses.com ~all" },
+output "ses_mail_from_records" {
+  description = "DNS records for the custom MAIL FROM domain."
+  value = local.email_domain != "" ? [
+    { name = "mail.${local.email_domain}", type = "MX", value = "10 feedback-smtp.${var.region}.amazonses.com" },
+    { name = "mail.${local.email_domain}", type = "TXT", value = "v=spf1 include:amazonses.com ~all" },
   ] : []
 }

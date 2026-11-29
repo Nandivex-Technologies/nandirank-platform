@@ -77,6 +77,9 @@ export function ExamSettingsForm({
   const [categoriesLoaded, setCategoriesLoaded] = useState(false);
   const [categoryChoice, setCategoryChoice] = useState(initial?.catalogCategory ?? '');
   useEffect(() => {
+    setCategoryChoice(initial?.catalogCategory ?? '');
+  }, [initial?.catalogCategory]);
+  useEffect(() => {
     if (!alwaysOpen) return;
     api<CategoryDto[]>('/admin/categories')
       .then((rows) => setCategories(rows))
@@ -116,7 +119,7 @@ export function ExamSettingsForm({
       ...(nandivex || initial?.nandivexHosted
         ? {
             studentFeePaise: Math.round(Number(f.get('studentFee') ?? 0) * 100),
-            // The type is chosen when the exam is created and cannot change afterwards.
+            // Existing exams change type through the dedicated admin action.
             ...(initial ? {} : { alwaysOpen: alwaysOpenMode }),
             ...(alwaysOpen
               ? {

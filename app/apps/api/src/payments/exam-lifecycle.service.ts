@@ -194,10 +194,11 @@ export class ExamLifecycleService {
     }
     // An always-open exam is retired the same way: nobody new can buy it, it leaves the public
     // list, and students who already paid can still take it (see AttemptsService.start).
-    await this.prisma.exam.update({
-      where: { id: exam.id },
+    const closed = await this.prisma.exam.updateMany({
+      where: { id: exam.id, status: 'PUBLISHED', alwaysOpen: exam.alwaysOpen, endsAt: exam.endsAt },
       data: { endsAt: now, ...(exam.alwaysOpen ? { listedPublicly: false } : {}) },
     });
+    if (closed.count === 0) throw new ConflictException('The exam changed. Reload and try again');
     const stillRunning = await this.prisma.attempt.count({
       where: { examId: exam.id, status: 'IN_PROGRESS' },
     });

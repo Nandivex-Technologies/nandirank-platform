@@ -1536,6 +1536,124 @@ tbody tr:last-child td {
   }
 }
 
+.exam-preview-paper {
+  margin-top: 16px;
+}
+.exam-preview-paper .q-body {
+  margin-block: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.exam-preview-answer-lines {
+  display: none;
+}
+
+@page exam-paper {
+  size: A4;
+  margin: 15mm 16mm;
+
+  @bottom-right {
+    content: 'Page ' counter(page) ' of ' counter(pages);
+    font: 9pt sans-serif;
+    color: #444;
+  }
+}
+
+@media print {
+  body:has(.exam-preview-paper) {
+    page: exam-paper;
+    background: #fff;
+    color: #171717;
+  }
+  .app:has(.exam-preview-paper),
+  .app-main:has(.exam-preview-paper) {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    background: #fff;
+  }
+  .app:has(.exam-preview-paper) .scrim {
+    display: none;
+  }
+  main:has(.exam-preview-paper) {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    animation: none;
+  }
+  .exam-preview-paper {
+    margin: 0;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+  .exam-preview-paper .card,
+  .exam-preview-paper .q-item {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .exam-preview-paper .exam-preview-heading {
+    break-inside: avoid;
+    padding-bottom: 12pt;
+    border-bottom: 1px solid #777;
+    border-radius: 0;
+  }
+  .exam-preview-heading h1 {
+    margin-top: 0;
+    font-size: 21pt;
+    overflow-wrap: anywhere;
+  }
+  .exam-preview-paper .muted {
+    color: #444;
+  }
+  .exam-preview-paper .q-item {
+    margin: 4pt 0;
+    break-inside: avoid;
+    align-items: flex-start;
+    overflow-wrap: anywhere;
+  }
+  .exam-preview-paper .q-item input {
+    appearance: none;
+    flex: none;
+    width: 8pt;
+    height: 8pt;
+    margin: 2.5pt 0 0;
+    border: 1px solid #555;
+  }
+  .exam-preview-paper .q-item input[type='radio'] {
+    border-radius: 50%;
+  }
+  .exam-preview-options {
+    break-inside: avoid;
+  }
+  .exam-preview-question {
+    break-inside: avoid;
+  }
+  .exam-preview-question-heading {
+    break-after: avoid;
+    justify-content: space-between;
+  }
+  .exam-preview-paper .question-image img {
+    max-height: 110mm;
+    object-fit: contain;
+    object-position: left;
+    break-inside: avoid;
+  }
+  .exam-preview-paper .question-code-block {
+    white-space: pre-wrap;
+  }
+  .exam-preview-answer-lines {
+    display: block;
+    break-inside: avoid;
+  }
+  .exam-preview-answer-lines > div {
+    height: 18pt;
+    border-bottom: 1px solid #999;
+  }
+}
+
 /* Exam gate pages (before the exam begins, and after it is submitted): full screen, two columns. */
 .gate {
   min-height: 100vh;

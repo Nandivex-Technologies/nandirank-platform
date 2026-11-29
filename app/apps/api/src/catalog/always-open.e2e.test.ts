@@ -169,7 +169,7 @@ describe('always-open exams', () => {
     await create({ catalogSummary: 'A summary', catalogTopics: ['RAG'] }).expect(201);
   });
 
-  it('fixes the type when the exam is created and tells the two kinds apart in the list', async () => {
+  it('keeps type changes out of the general settings endpoint', async () => {
     const draft = (
       await ctx
         .http()
@@ -210,6 +210,146 @@ describe('always-open exams', () => {
     }[];
     expect(rows.find((r) => r.id === draft.id)?.alwaysOpen).toBe(true);
     expect(rows.find((r) => r.id === scheduled.id)?.alwaysOpen).toBe(false);
+  });
+
+  describe('scheduled exam conversion', () => {
+    const listing = {
+      catalogSummary: 'Prepare for technical interviews',
+      catalogCategory: 'Programming',
+      catalogTopics: ['RAG', 'Agents'],
+    };
+
+    async function scheduledExam() {
+      const startsAt = new Date(Date.now() + 60 * 60_000).toISOString();
+      const exam = await ctx
+        .http()
+        .post('/exams')
+        .set(auth(admin))
+        .send({
+          title: 'Scheduled interview exam',
+          startsAt,
+          durationMinutes: 30,
+          studentFeePaise: 9900,
+        })
+        .expect(201);
+      const id = exam.body.id as string;
+      const question = await ctx
+        .http()
+        .post(`/exams/${id}/questions`)
+        .set(auth(admin))
+        .send({
+          type: 'SINGLE',
+          body: 'Which is a language?',
+          options: ['Python', 'HTTP'],
+          correctOptions: [0],
+        })
+        .expect(201);
+      return { id, startsAt, questionId: question.body.id as string };
+    }
+
+    it('converts a draft after validating the administrator and public listing', async () => {
+      const { id, startsAt } = await scheduledExam();
+      const convert = `/exams/${id}/convert-to-always-open`;
+      const trainer = await signUp(ctx, { role: 'EXAMINER', email: 'trainer@example.com' });
+      const otherAdmin = await createAdmin(ctx, 'other-admin@example.com');
+      await ctx.http().post(convert).set(auth(trainer)).send(listing).expect(403);
+      await ctx.http().post(convert).set(auth(otherAdmin)).send(listing).expect(404);
+      await ctx
+        .http()
+        .post(convert)
+        .set(auth(admin))
+        .send({ ...listing, catalogTopics: [] })
+        .expect(400);
+      await ctx
+        .http()
+        .post(convert)
+        .set(auth(admin))
+        .send({ ...listing, catalogCategory: 'Unknown' })
+        .expect(400);
+      expect(
+        (await ctx.http().get(`/exams/${id}`).set(auth(admin)).expect(200)).body,
+      ).toMatchObject({ alwaysOpen: false, startsAt });
+
+      const result = await ctx.http().post(convert).set(auth(admin)).send(listing).expect(200);
+      expect(result.body).toMatchObject({
+        id,
+        status: 'DRAFT',
+        alwaysOpen: true,
+        startsAt: null,
+        endsAt: null,
+      });
+      expect((await ctx.http().get('/catalog/exams').expect(200)).body.exams).toHaveLength(0);
+      await ctx.http().post(`/exams/${id}/publish`).set(auth(admin)).expect(200);
+      expect((await ctx.http().get('/catalog/exams').expect(200)).body.exams).toHaveLength(1);
+    });
+
+    it.each([false, true])(
+      'keeps paid seats and attempt timing when converting (already started: %s)',
+      async (alreadyStarted) => {
+        const { id, questionId } = await scheduledExam();
+        const published = await ctx
+          .http()
+          .post(`/exams/${id}/publish`)
+          .set(auth(admin))
+          .expect(200);
+        const code = published.body.code as string;
+        const { student, enrollmentId } = await studentJoins(code);
+        let existingAttemptId: string | undefined;
+        let originalDeadline: Date | undefined;
+        if (alreadyStarted) {
+          const endsAt = new Date(Date.now() + 5 * 60_000);
+          await ctx.prisma.exam.update({
+            where: { id },
+            data: { startsAt: new Date(Date.now() - 25 * 60_000), endsAt },
+          });
+          existingAttemptId = await startAttempt(student, enrollmentId);
+          originalDeadline = endsAt;
+        }
+
+        const convert = `/exams/${id}/convert-to-always-open`;
+        const result = await ctx.http().post(convert).set(auth(admin)).send(listing).expect(200);
+        expect(result.body).toMatchObject({
+          id,
+          code,
+          status: 'PUBLISHED',
+          alwaysOpen: true,
+          startsAt: null,
+          endsAt: null,
+          studentFeePaise: 9900,
+          questions: [{ id: questionId }],
+        });
+        await ctx.http().post(convert).set(auth(admin)).send(listing).expect(409);
+        expect((await ctx.http().get('/catalog/exams').expect(200)).body.exams[0]).toMatchObject({
+          code,
+          feePaise: 9900,
+          topics: listing.catalogTopics,
+        });
+
+        const attemptId = await startAttempt(student, enrollmentId);
+        const attempt = await ctx.prisma.attempt.findUniqueOrThrow({ where: { id: attemptId } });
+        if (existingAttemptId) {
+          expect(attemptId).toBe(existingAttemptId);
+          expect(attempt.deadlineAt).toEqual(originalDeadline);
+        } else {
+          expect(attempt.deadlineAt.getTime() - attempt.startedAt.getTime()).toBe(30 * 60_000);
+        }
+      },
+    );
+
+    it('rejects conversion after the scheduled exam closes', async () => {
+      const { id } = await scheduledExam();
+      await ctx.http().post(`/exams/${id}/publish`).set(auth(admin)).expect(200);
+      await ctx.prisma.exam.update({
+        where: { id },
+        data: { endsAt: new Date(Date.now() - 60_000) },
+      });
+      await ctx
+        .http()
+        .post(`/exams/${id}/convert-to-always-open`)
+        .set(auth(admin))
+        .send(listing)
+        .expect(409);
+    });
   });
 
   it('publishes without dates and appears on the public list with metadata only', async () => {

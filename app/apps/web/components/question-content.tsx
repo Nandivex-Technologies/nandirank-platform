@@ -1,6 +1,14 @@
 'use client';
 
-import { Fragment, memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  type ReactEventHandler,
+  type ReactNode,
+} from 'react';
 import katex from 'katex';
 import { apiBlob } from '../lib/api';
 
@@ -57,27 +65,28 @@ export const QuestionText = memo(function QuestionText({
   return markdown ? <span className="question-markdown">{renderText(text)}</span> : <>{text}</>;
 });
 
-export function QuestionImage({
-  path,
-  alt,
-  preview,
-}: {
+interface QuestionImageProps {
   path: string;
   alt: string;
   preview?: File;
-}) {
-  return <PrivateImage key={path} path={path} alt={alt} preview={preview} />;
+  eager?: boolean;
+  onLoad?: ReactEventHandler<HTMLImageElement>;
 }
 
-function PrivateImage({ path, alt, preview }: { path: string; alt: string; preview?: File }) {
+export function QuestionImage(props: QuestionImageProps) {
+  return <PrivateImage key={props.path} {...props} />;
+}
+
+function PrivateImage({ path, alt, preview, eager, onLoad }: QuestionImageProps) {
   const holder = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(false);
   const [url, setUrl] = useState('');
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const shouldLoad = eager || visible;
 
   useEffect(() => {
-    if (!holder.current || visible) return;
+    if (!holder.current || shouldLoad) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) setVisible(true);
@@ -86,10 +95,10 @@ function PrivateImage({ path, alt, preview }: { path: string; alt: string; previ
     );
     observer.observe(holder.current);
     return () => observer.disconnect();
-  }, [visible]);
+  }, [shouldLoad]);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!shouldLoad) return;
     let cancelled = false;
     let objectUrl = '';
     setFailed(false);
@@ -107,7 +116,7 @@ function PrivateImage({ path, alt, preview }: { path: string; alt: string; previ
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [path, preview, retry, visible]);
+  }, [path, preview, retry, shouldLoad]);
 
   return (
     <span className="question-image" ref={holder}>
@@ -123,7 +132,7 @@ function PrivateImage({ path, alt, preview }: { path: string; alt: string; previ
           </button>
         </span>
       ) : url ? (
-        <img src={url} alt={alt} onError={() => setFailed(true)} />
+        <img src={url} alt={alt} onLoad={onLoad} onError={() => setFailed(true)} />
       ) : (
         <span className="muted">Loading image…</span>
       )}

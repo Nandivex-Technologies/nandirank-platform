@@ -376,7 +376,7 @@ export class ResultsService {
     // Only the call that flips PUBLISHED -> RESULTS_FINAL goes on to send emails and certificates.
     const claimed = await this.prisma.$transaction(async (tx) => {
       const won = await tx.exam.updateMany({
-        where: { id: exam.id, status: 'PUBLISHED' },
+        where: { id: exam.id, status: 'PUBLISHED', alwaysOpen: false },
         data: { status: 'RESULTS_FINAL', resultsPublishedAt: new Date() },
       });
       if (won.count === 0) return false;

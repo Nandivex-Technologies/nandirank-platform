@@ -18,6 +18,7 @@ import {
   type AiBrief,
   type AiImportInput,
   type AiImportResult,
+  type ConvertExamToAlwaysOpenInput,
   type CreateExamInput,
   type ExamDetailDto,
   type ExamPreviewDto,
@@ -209,8 +210,7 @@ export class ExamsService {
 
   async update(user: AuthUser, examId: string, input: UpdateExamInput): Promise<ExamDetailDto> {
     const exam = await this.findOwned(user, examId);
-    // Once an exam is published nothing about it can change: not its questions, settings, times
-    // or the card students see in the exam list.
+    // General edits are draft-only. Published exams have dedicated lifecycle actions.
     this.assertDraft(exam);
     if (input.studentFeePaise !== undefined && !exam.nandivexHosted) {
       throw new BadRequestException('Only NandiVex-run exams have a custom student fee');
@@ -224,9 +224,7 @@ export class ExamsService {
       throw new BadRequestException('Only NandiVex-run exams can be always open');
     }
     if (input.alwaysOpen !== undefined && input.alwaysOpen !== exam.alwaysOpen) {
-      throw new BadRequestException(
-        'An exam is either always open or scheduled. Create a new exam to change that.',
-      );
+      throw new BadRequestException('Use the conversion action to change the exam type');
     }
     const alwaysOpen = exam.alwaysOpen;
     if (
@@ -297,6 +295,10 @@ export class ExamsService {
 
     const plan = input.paperPlan ? paperPlanSchema.safeParse(input.paperPlan).data : undefined;
     const updated = await this.prisma.$transaction(async (tx) => {
+      const current = await this.lockDraft(tx, examId);
+      if (current.alwaysOpen !== exam.alwaysOpen) {
+        throw new ConflictException('The exam type changed. Reload the exam and try again');
+      }
       // The paper plan owns the marks of each question type: when the plan changes, the questions
       // already added follow it, so the exam total always matches the plan.
       if (plan) {
@@ -337,6 +339,56 @@ export class ExamsService {
       action: 'exam.update',
       entity: 'Exam',
       entityId: examId,
+    });
+    return this.toDetail(updated);
+  }
+
+  async convertToAlwaysOpen(
+    user: AuthUser,
+    examId: string,
+    input: ConvertExamToAlwaysOpenInput,
+  ): Promise<ExamDetailDto> {
+    const exam = await this.findOwned(user, examId);
+    if (!exam.nandivexHosted) {
+      throw new BadRequestException('Only NandiVex-run exams can be always open');
+    }
+    const catalogCategory = await this.categories.resolve(input.catalogCategory);
+    const now = new Date();
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const converted = await tx.exam.updateMany({
+        where: {
+          id: exam.id,
+          alwaysOpen: false,
+          OR: [
+            { status: 'DRAFT' },
+            { status: 'PUBLISHED', code: { not: null }, endsAt: { gt: now } },
+          ],
+        },
+        data: {
+          ...input,
+          catalogCategory,
+          alwaysOpen: true,
+          listedPublicly: true,
+          startsAt: null,
+          endsAt: null,
+        },
+      });
+      if (converted.count === 0) {
+        throw new ConflictException(
+          'Only scheduled drafts and exams that have yet to close can be converted',
+        );
+      }
+      return tx.exam.findUniqueOrThrow({
+        where: { id: exam.id },
+        include: { questions: { orderBy: { position: 'asc' } } },
+      });
+    });
+    await this.audit.log({
+      actorId: user.id,
+      action: 'exam.convert.always_open',
+      entity: 'Exam',
+      entityId: exam.id,
+      meta: { startsAt: exam.startsAt, endsAt: exam.endsAt },
     });
     return this.toDetail(updated);
   }
@@ -714,11 +766,12 @@ export class ExamsService {
   }
 
   private async lockDraft(tx: Prisma.TransactionClient, examId: string) {
-    const [exam] = await tx.$queryRaw<Pick<Exam, 'status'>[]>`
-      SELECT "status" FROM "Exam" WHERE "id" = ${examId}::uuid FOR UPDATE
+    const [exam] = await tx.$queryRaw<Pick<Exam, 'status' | 'alwaysOpen'>[]>`
+      SELECT "status", "alwaysOpen" FROM "Exam" WHERE "id" = ${examId}::uuid FOR UPDATE
     `;
     if (!exam) throw new NotFoundException('Exam not found');
     this.assertDraft(exam);
+    return exam;
   }
 
   private async prepareQuestionImage(examId: string, input: QuestionInput, file?: Buffer) {

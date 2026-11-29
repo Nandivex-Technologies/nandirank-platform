@@ -28,25 +28,30 @@ jobs:
     permissions:
       contents: read
     outputs:
-      current: ${{ steps.revision.outputs.current }}
+      eligible: ${{ steps.revision.outputs.eligible }}
     steps:
-      - name: Check that this commit is still at the tip of main
+      - name: Check the revision for automatic deployment
         id: revision
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # A re-run of a manual deployment can still roll back to its original commit.
+          if [[ "$GITHUB_EVENT_NAME" == 'workflow_dispatch' ]]; then
+            echo 'eligible=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           if [[ "$latest" == "$GITHUB_SHA" ]]; then
-            echo 'current=true' >> "$GITHUB_OUTPUT"
+            echo 'eligible=true' >> "$GITHUB_OUTPUT"
           else
             echo 'This commit has been superseded on main.'
           fi
 
   backend:
     needs: preflight
-    if: needs.preflight.outputs.current == 'true'
+    if: needs.preflight.outputs.eligible == 'true'
     # The server is ARM (Graviton), so build on a native ARM runner.
     runs-on: ubuntu-24.04-arm
     environment: production

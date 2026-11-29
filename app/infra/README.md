@@ -65,8 +65,7 @@ Production Stage A is roughly $40-60/month (EC2 ~$25, RDS ~$15, the rest a few d
 
 ## Deploying (GitHub Actions)
 
-`ci.yml` runs on every push/PR (format, build, typecheck, tests, Docker image builds).
-`deploy-production.yml` is run by hand from the Actions tab (it needs the `production` environment approval) and:
+`ci.yml` runs on pushes to `main` and on pull requests. After all checks pass on `main`, it calls `deploy-production.yml` automatically. You can also run **Deploy production** on `main` from the Actions tab. The pipeline:
 
 1. builds the static web app and syncs it to the web S3 bucket, then invalidates CloudFront;
 2. builds the ARM64 `api` image and pushes it to ECR;
@@ -74,6 +73,7 @@ Production Stage A is roughly $40-60/month (EC2 ~$25, RDS ~$15, the rest a few d
 4. smoke-tests `https://<API_HOSTNAME>/health`.
 
 AWS access uses GitHub OIDC (no stored AWS keys).
+The GitHub `production` environment allows only `main` and runs without a required reviewer.
 
 ### One-time setup
 

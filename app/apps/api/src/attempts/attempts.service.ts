@@ -6,7 +6,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Attempt, Prisma, Question } from '@prisma/client';
+import { Attempt, Exam, Prisma, Question } from '@prisma/client';
 import { randomInt } from 'node:crypto';
 import {
   DEVICE_SILENT_MS,
@@ -66,22 +66,6 @@ export class AttemptsService {
     if (enrollment.attempt) return this.view(user, enrollment.attempt.id, client);
 
     const { exam } = enrollment;
-    const now = new Date();
-    if (exam.status !== 'PUBLISHED') throw new ConflictException('This exam is not available');
-    if (exam.startsAt && exam.startsAt > now)
-      throw new ConflictException('This exam has not opened yet');
-    // An always-open exam has no window: a retired one still lets students who already paid sit it.
-    const windowed = !exam.alwaysOpen;
-    if (windowed && exam.endsAt && exam.endsAt <= now) {
-      throw new ConflictException('This exam has ended');
-    }
-
-    // A student with extra time (accommodation) also gets the window extended by that much.
-    const extra = enrollment.extraMinutes * 60_000;
-    const byDuration = new Date(now.getTime() + exam.durationMinutes * 60_000 + extra);
-    const closing = windowed && exam.endsAt ? new Date(exam.endsAt.getTime() + extra) : null;
-    const deadlineAt = closing && closing < byDuration ? closing : byDuration;
-
     // Every student gets the same paper; only the order may differ.
     const ids = exam.questions.map((q) => q.id);
     const questionOrder = exam.shuffleQuestions ? shuffled(ids) : ids;
@@ -110,6 +94,28 @@ export class AttemptsService {
             );
           }
         }
+        // Hold the current schedule through the insert so conversion and starting an attempt
+        // agree on which window applies. Other students can start under the same shared lock.
+        const [window] = await tx.$queryRaw<
+          Pick<Exam, 'status' | 'startsAt' | 'endsAt' | 'alwaysOpen' | 'durationMinutes'>[]
+        >`
+          SELECT "status", "startsAt", "endsAt", "alwaysOpen", "durationMinutes"
+          FROM "Exam" WHERE "id" = ${exam.id}::uuid FOR SHARE
+        `;
+        const now = new Date();
+        if (window?.status !== 'PUBLISHED')
+          throw new ConflictException('This exam is not available');
+        if (window.startsAt && window.startsAt > now) {
+          throw new ConflictException('This exam has not opened yet');
+        }
+        // A retired always-open exam still lets students with a seat sit it.
+        const endsAt = window.alwaysOpen ? null : window.endsAt;
+        if (endsAt && endsAt <= now) throw new ConflictException('This exam has ended');
+        const extra = enrollment.extraMinutes * 60_000;
+        const byDuration = now.getTime() + window.durationMinutes * 60_000 + extra;
+        const deadlineAt = new Date(
+          endsAt ? Math.min(endsAt.getTime() + extra, byDuration) : byDuration,
+        );
         return tx.attempt.create({
           data: {
             enrollmentId: enrollment.id,

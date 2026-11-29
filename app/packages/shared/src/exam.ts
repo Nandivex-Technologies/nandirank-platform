@@ -78,6 +78,13 @@ const catalogFields = {
     .max(12, 'At most 12 topics'),
 };
 
+export const convertExamToAlwaysOpenSchema = z.object({
+  catalogSummary: catalogFields.catalogSummary.unwrap().unwrap().min(1, 'Write a short summary'),
+  catalogCategory: catalogFields.catalogCategory.unwrap().min(1, 'Choose a category'),
+  catalogTopics: catalogFields.catalogTopics.min(1, 'Add at least one topic'),
+});
+export type ConvertExamToAlwaysOpenInput = z.infer<typeof convertExamToAlwaysOpenSchema>;
+
 const windowIsValid = (v: { startsAt?: string | null; endsAt?: string | null }) =>
   !v.startsAt || !v.endsAt || new Date(v.endsAt) > new Date(v.startsAt);
 const windowMessage = { message: 'The end time must be after the start time', path: ['endsAt'] };

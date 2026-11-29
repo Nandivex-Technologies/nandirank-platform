@@ -18,6 +18,7 @@ import type { Response } from 'express';
 import {
   aiBriefSchema,
   aiImportSchema,
+  convertExamToAlwaysOpenSchema,
   createExamSchema,
   importQuestionsSchema,
   questionInputSchema,
@@ -25,6 +26,7 @@ import {
   updateExamSchema,
   type AiBrief,
   type AiImportInput,
+  type ConvertExamToAlwaysOpenInput,
   type CreateExamInput,
   type ImportQuestionsInput,
   type QuestionInput,
@@ -84,6 +86,17 @@ export class ExamsController {
     @Body(new ZodValidationPipe(updateExamSchema)) body: UpdateExamInput,
   ) {
     return this.exams.update(user, id, body);
+  }
+
+  @Roles('ADMIN')
+  @Post(':id/convert-to-always-open')
+  @HttpCode(200)
+  convertToAlwaysOpen(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(convertExamToAlwaysOpenSchema)) body: ConvertExamToAlwaysOpenInput,
+  ) {
+    return this.exams.convertToAlwaysOpen(user, id, body);
   }
 
   @Delete(':id')

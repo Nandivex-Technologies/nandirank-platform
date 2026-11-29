@@ -23,12 +23,14 @@ import { PlanEditor } from '../../../components/exam-edit/plan-editor';
 import { stepsFor, gateProblem, furthestStep } from '../../../components/exam-edit/steps';
 import { QuestionsTab } from '../../../components/exam-edit/questions-tab';
 import { LogoTab } from '../../../components/exam-edit/logo-tab';
+import { AlwaysOpenConversion } from '../../../components/exam-edit/always-open-conversion';
 
 export default function EditExamPage() {
   const { user, loading } = useRequireAuth();
   const id = useQueryParam('id');
   const [exam, setExam] = useState<ExamDetailDto | null>(null);
   const [error, setError] = useState('');
+  const [convertedId, setConvertedId] = useState('');
   const startStep = useQueryParam('step');
   const [tab, setTab] = useState<Tab>('questions');
   const [payer, setPayer] = useState<PayerChoice>(EMPTY_PAYER);
@@ -159,6 +161,15 @@ export default function EditExamPage() {
   }
 
   const locked = exam.status !== 'DRAFT';
+  const canConvert =
+    user.role === 'ADMIN' &&
+    exam.nandivexHosted &&
+    !exam.alwaysOpen &&
+    (!locked ||
+      (exam.status === 'PUBLISHED' &&
+        exam.code !== null &&
+        exam.endsAt !== null &&
+        new Date(exam.endsAt).getTime() > Date.now()));
   const steps = stepsFor(exam);
   const furthest = furthestStep(exam, steps, payer);
   const stepIndex = Math.max(
@@ -204,6 +215,14 @@ export default function EditExamPage() {
           <Link className="btn btn-primary btn-link" href={`/exams/preview/?id=${exam.id}`}>
             Preview as student
           </Link>
+          {exam.questionCount > 0 && (
+            <Link
+              className="btn btn-secondary btn-link"
+              href={`/exams/preview/?id=${exam.id}&export=pdf`}
+            >
+              Export paper as PDF
+            </Link>
+          )}
           {!locked && (
             <Button
               variant="danger"
@@ -218,6 +237,18 @@ export default function EditExamPage() {
           )}
         </div>
       </div>
+
+      {canConvert && (
+        <AlwaysOpenConversion
+          key={exam.id}
+          exam={exam}
+          onConverted={(updated) => {
+            setExam(updated);
+            setConvertedId(updated.id);
+          }}
+        />
+      )}
+      {convertedId === exam.id && <Alert kind="success">Exam converted to always-open.</Alert>}
 
       {locked && (
         <Alert kind="info">

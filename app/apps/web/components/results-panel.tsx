@@ -189,6 +189,10 @@ export function ResultsPanel({
         <Alert kind="success">
           Results are published. Each student was emailed their score, certificate and answer sheet.
         </Alert>
+      ) : exam.alwaysOpen ? (
+        <Alert kind="info">
+          Each student is emailed their result automatically once their attempt is fully marked.
+        </Alert>
       ) : stats.pendingGrading > 0 ? (
         <Alert kind="info">
           {stats.pendingGrading} written answer{stats.pendingGrading === 1 ? '' : 's'} still need
@@ -212,7 +216,7 @@ export function ResultsPanel({
           Export CSV
         </Button>
         <span className="spacer" />
-        {!data.finalized && (
+        {!data.finalized && !exam.alwaysOpen && (
           <Button loading={busy} onClick={publish}>
             Publish results
           </Button>

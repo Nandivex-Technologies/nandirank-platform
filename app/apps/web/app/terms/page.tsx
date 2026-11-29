@@ -43,6 +43,7 @@ export default function TermsPage() {
 
       <h2>4. Students and exam conduct</h2>
       <ul>
+        <li>Take exams on a desktop or laptop computer.</li>
         <li>
           Complete the exam independently and follow the organiser’s instructions. Use only
           authorised materials and do not share questions or answers during the exam.

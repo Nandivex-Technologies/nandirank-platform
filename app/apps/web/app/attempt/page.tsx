@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AutosaveQueue,
+  EXAM_DESKTOP_MESSAGE,
+  EXAM_DESKTOP_REQUIRED,
   type AttemptAnswerDto,
   type AttemptDto,
   type AttemptTimingDto,
@@ -138,9 +140,11 @@ export default function AttemptPage() {
         setFatal(
           err instanceof ApiError && err.code === 'DEVICE_MISMATCH'
             ? EXAM_OPEN_ELSEWHERE
-            : err instanceof ApiError && err.status === 404
-              ? 'This exam attempt was not found.'
-              : 'Could not load the exam. Check your connection and refresh.',
+            : err instanceof ApiError && err.code === EXAM_DESKTOP_REQUIRED
+              ? EXAM_DESKTOP_MESSAGE
+              : err instanceof ApiError && err.status === 404
+                ? 'This exam attempt was not found.'
+                : 'Could not load the exam. Check your connection and refresh.',
         ),
       );
   }, [id, user]);

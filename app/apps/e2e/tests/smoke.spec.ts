@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { devices, expect, test } from '@playwright/test';
 import {
   ADMIN,
   API,
@@ -13,7 +13,7 @@ import {
 } from './helpers';
 
 // One story, told in order: a trainer signs up, builds and publishes an exam, a student sits it on
-// a phone, the trainer marks and publishes results, and the certificate is issued automatically.
+// a desktop browser, the trainer marks and publishes results, and a certificate is issued.
 test.describe.configure({ mode: 'serial' });
 
 const trainer = { name: 'Tara Trainer', email: 'tara@e2e.test' };
@@ -119,7 +119,25 @@ test('create an exam and publish it', async ({ page, request }) => {
   openExam(examId);
 });
 
-test('join with a code and an emailed code, take the exam on a phone and submit', async ({
+test('recognised phones and tablets need a desktop before joining or opening an exam', async ({
+  browser,
+}) => {
+  for (const device of ['iPhone 13', 'iPad Mini', 'Pixel 7'] as const) {
+    const context = await browser.newContext(devices[device]);
+    try {
+      const page = await context.newPage();
+      await page.goto(`/join/?code=${examCode}`);
+      await expect(page.getByRole('heading', { name: 'Desktop or laptop required' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Send code' })).toHaveCount(0);
+      await page.goto('/attempt/?id=sample');
+      await expect(page.getByRole('heading', { name: 'Desktop or laptop required' })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('join with a code and an emailed code, take the exam on a narrow desktop window and submit', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });

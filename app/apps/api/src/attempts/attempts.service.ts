@@ -10,6 +10,8 @@ import { Attempt, Exam, Prisma, Question } from '@prisma/client';
 import { randomInt } from 'node:crypto';
 import {
   DEVICE_SILENT_MS,
+  EXAM_DESKTOP_MESSAGE,
+  EXAM_DESKTOP_REQUIRED,
   STRIKE_EVENTS,
   type AttemptDto,
   type AttemptTimingDto,
@@ -55,6 +57,7 @@ export class AttemptsService {
 
   /** Starts the student's attempt, or returns the one already running. */
   async start(user: AuthUser, enrollmentId: string, client: ClientInfo): Promise<AttemptDto> {
+    this.requireDesktop(client);
     const enrollment = await this.prisma.enrollment.findFirst({
       where: { id: enrollmentId, studentId: user.id },
       include: {
@@ -449,8 +452,19 @@ export class AttemptsService {
       : null;
     if (!attempt) throw new NotFoundException('Attempt not found');
     const current = await this.settle(attempt);
+    if (current.status === 'IN_PROGRESS') this.requireDesktop(client);
     await this.guardDevice(current, client);
     return current;
+  }
+
+  private requireDesktop(client: ClientInfo): void {
+    if (client.handheld) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        code: EXAM_DESKTOP_REQUIRED,
+        message: EXAM_DESKTOP_MESSAGE,
+      });
+    }
   }
 
   /**

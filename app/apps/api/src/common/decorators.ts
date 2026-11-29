@@ -1,5 +1,5 @@
 import { ExecutionContext, SetMetadata, createParamDecorator } from '@nestjs/common';
-import { INTEGRITY, type Role } from '@parakh/shared';
+import { INTEGRITY, isHandheldExamDevice, type Role } from '@parakh/shared';
 
 export const IS_PUBLIC_KEY = 'isPublic';
 export const ROLES_KEY = 'roles';
@@ -27,14 +27,20 @@ export interface ClientInfo {
   ip: string | null;
   userAgent: string | null;
   deviceId: string | null;
+  handheld: boolean;
 }
 
 export const Client = createParamDecorator((_data: unknown, ctx: ExecutionContext): ClientInfo => {
   const req = ctx.switchToHttp().getRequest();
   const device = String(req.headers['x-device-id'] ?? '');
+  const userAgent = String(req.headers['user-agent'] ?? '');
   return {
     ip: (req.ip as string | undefined) ?? null,
-    userAgent: String(req.headers['user-agent'] ?? '').slice(0, 300) || null,
+    userAgent: userAgent.slice(0, 300) || null,
     deviceId: INTEGRITY.DEVICE_ID_PATTERN.test(device) ? device : null,
+    handheld: isHandheldExamDevice(
+      userAgent,
+      req.headers['sec-ch-ua-mobile'] === '?1' || req.headers['sec-ch-ua-platform'] === '"Android"',
+    ),
   };
 });

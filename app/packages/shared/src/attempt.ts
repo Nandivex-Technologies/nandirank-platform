@@ -1,6 +1,18 @@
 import { z } from 'zod';
 import type { QuestionPresentation } from './exam';
 
+export const EXAM_DESKTOP_REQUIRED = 'DESKTOP_REQUIRED';
+export const EXAM_DESKTOP_MESSAGE = 'Open this exam link on a desktop or laptop to continue.';
+
+export function isHandheldExamDevice(userAgent: string | null, mobileHint: boolean): boolean {
+  return (
+    mobileHint ||
+    /\b(Android|iPhone|iPad|iPod|Mobile|IEMobile|BlackBerry|BB10|Tablet|Silk|Opera Mini)\b/i.test(
+      userAgent ?? '',
+    )
+  );
+}
+
 export const startAttemptSchema = z.object({ enrollmentId: z.string().uuid() });
 export type StartAttemptInput = z.infer<typeof startAttemptSchema>;
 

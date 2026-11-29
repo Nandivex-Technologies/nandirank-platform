@@ -1,3 +1,4 @@
+import { EXAM_DESKTOP_REQUIRED } from '@parakh/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TestContext, createTestApp, signUp } from '../../test/helpers';
 import { PublishedExam, auth, joinExam, newStudent, publishExam } from '../../test/scenario';
@@ -45,6 +46,37 @@ describe('starting', () => {
     await start(other).expect(404);
     await ctx.http().post('/attempts').expect(401);
     await ctx.http().post('/attempts').set(auth(trainer)).send({ enrollmentId }).expect(403);
+  });
+
+  it('blocks handheld clients from starting, resuming or submitting a live attempt', async () => {
+    const phone = { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' };
+    const androidDesktopMode = { 'Sec-CH-UA-Mobile': '?0', 'Sec-CH-UA-Platform': '"Android"' };
+    const blocked = (res: { body: { code?: string } }) => {
+      expect(res.body.code).toBe(EXAM_DESKTOP_REQUIRED);
+    };
+
+    await start().set(phone).expect(403).expect(blocked);
+    await start().set(androidDesktopMode).expect(403).expect(blocked);
+    expect(await ctx.prisma.attempt.count()).toBe(0);
+
+    const attempt = await begin();
+    await ctx
+      .http()
+      .get(`/attempts/${attempt.id}`)
+      .set(auth(sam))
+      .set(phone)
+      .expect(403)
+      .expect(blocked);
+    await ctx
+      .http()
+      .post(`/attempts/${attempt.id}/submit`)
+      .set(auth(sam))
+      .set(phone)
+      .expect(403)
+      .expect(blocked);
+    expect(await ctx.prisma.attempt.findUnique({ where: { id: attempt.id } })).toMatchObject({
+      status: 'IN_PROGRESS',
+    });
   });
 
   it('refuses before the exam opens and after it closes', async () => {

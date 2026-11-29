@@ -208,6 +208,91 @@ describe('exam settings', () => {
   });
 });
 
+describe('duplicate exams', () => {
+  it('copies the complete paper and plan into an independent, unscheduled draft', async () => {
+    const title = 'A'.repeat(150);
+    const paperPlan = {
+      totalQuestions: 2,
+      singleCount: 1,
+      multiCount: 0,
+      subjectiveCount: 1,
+      singleMarks: 4,
+      multiMarks: 0,
+      subjectiveMarks: 6,
+    };
+    const { id } = await newExam(trainer, {
+      title,
+      instructions: 'Answer every question.',
+      startsAt: new Date(Date.now() + 3_600_000).toISOString(),
+      paperPlan,
+    });
+    const postQuestion = (body: object) =>
+      ctx.http().post(`/exams/${id}/questions`).set(auth(trainer)).send(body).expect(201);
+    const choice = (await postQuestion(single)).body;
+    const written = (
+      await postQuestion({
+        type: 'SUBJECTIVE',
+        body: 'Explain the answer.',
+        marks: 6,
+        rubric: 'Award marks for reasoning.',
+      })
+    ).body;
+
+    const { body: copy } = await ctx
+      .http()
+      .post(`/exams/${id}/duplicate`)
+      .set(auth(trainer))
+      .expect(201);
+    expect(copy).toMatchObject({
+      title: `Copy of ${title}`.slice(0, 150),
+      status: 'DRAFT',
+      code: null,
+      startsAt: null,
+      endsAt: null,
+      instructions: 'Answer every question.',
+      paperPlan,
+      questionCount: 2,
+      totalMarks: 10,
+    });
+    expect(copy.id).not.toBe(id);
+    expect(copy.questions[0].id).not.toBe(choice.id);
+    expect(copy.questions[1].id).not.toBe(written.id);
+    expect(copy.questions).toEqual([
+      { ...choice, id: expect.any(String) },
+      { ...written, id: expect.any(String) },
+    ]);
+  });
+
+  it('preserves per-question marks on a legacy paper without a plan when the copy is scheduled', async () => {
+    const { id } = await newExam();
+    for (const marks of [4, 9]) {
+      await ctx
+        .http()
+        .post(`/exams/${id}/questions`)
+        .set(auth(trainer))
+        .send({ ...single, marks })
+        .expect(201);
+    }
+    const { body: copy } = await ctx
+      .http()
+      .post(`/exams/${id}/duplicate`)
+      .set(auth(trainer))
+      .expect(201);
+    expect(copy).toMatchObject({ paperPlan: null, questionCount: 2, totalMarks: 13 });
+    const { body: scheduled } = await ctx
+      .http()
+      .patch(`/exams/${copy.id}`)
+      .set(auth(trainer))
+      .send({ startsAt: new Date(Date.now() + 3_600_000).toISOString() })
+      .expect(200);
+    expect(scheduled).toMatchObject({
+      paperPlan: null,
+      totalMarks: 13,
+      questions: [{ marks: 4 }, { marks: 9 }],
+    });
+  });
+});
+
 describe('questions', () => {
   it('adds single, multiple and subjective questions in order, with totals', async () => {
     const exam = await newExam();

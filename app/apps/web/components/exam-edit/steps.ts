@@ -14,6 +14,18 @@ export const planCountFor = (
   t: ExamQuestionDto['type'],
 ) => (t === 'SINGLE' ? p.singleCount : t === 'MULTI' ? p.multiCount : p.subjectiveCount);
 
+export function questionsProblem(exam: ExamDetailDto): string | null {
+  const plan = exam.paperPlan;
+  if (!plan) return exam.questionCount > 0 ? null : 'Complete the paper plan first.';
+  const added = addedByType(exam);
+  const incomplete = (['SINGLE', 'MULTI', 'SUBJECTIVE'] as const).some(
+    (kind) => added[kind] !== planCountFor(plan, kind),
+  );
+  return incomplete
+    ? `Add all ${plan.totalQuestions} planned questions to continue, or change the paper plan.`
+    : null;
+}
+
 /** The steps this exam goes through (a NandiVex-run exam has no trainer logo and no creation fee). */
 export function stepsFor(exam: ExamDetailDto) {
   return exam.nandivexHosted
@@ -26,27 +38,17 @@ export function stepsFor(exam: ExamDetailDto) {
  * opened once every step before it is complete.
  *  - Basics, Plan and Certificate are saved by Next; Logo is optional and always has a valid value (the logo is
  *    optional; the certificate starts from the default design).
- *  - Plan needs a valid plan and a start time.
- *  - Questions needs every planned question added, per type.
+ *  - Plan needs a valid plan or existing questions, plus a start time for scheduled exams.
+ *  - Questions needs every planned question added, per type, or an existing paper.
  *  - Payment needs at least one valid email when the trainer buys the seats.
  */
 export function stepProblem(exam: ExamDetailDto, key: string, payer: PayerChoice): string | null {
-  const plan = exam.paperPlan;
   switch (key) {
     case 'plan':
-      return plan && (exam.alwaysOpen || exam.startsAt)
-        ? null
-        : 'Complete the paper plan (total questions, types and marks) and choose the start time.';
-    case 'questions': {
-      if (!plan) return 'Complete the paper plan first.';
-      const added = addedByType(exam);
-      const open = (['SINGLE', 'MULTI', 'SUBJECTIVE'] as const).some(
-        (k) => added[k] !== planCountFor(plan, k),
-      );
-      return open
-        ? `Add all ${plan.totalQuestions} planned questions to continue, or change the paper plan.`
-        : null;
-    }
+      if (!exam.paperPlan && exam.questionCount === 0) return 'Complete the paper plan.';
+      return exam.alwaysOpen || exam.startsAt ? null : 'Choose the start time.';
+    case 'questions':
+      return questionsProblem(exam);
     case 'payment': {
       if (payer.mode !== 'TRAINER') return null;
       const { emails, bad } = parseStudentEmails(payer.emailText);

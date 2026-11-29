@@ -54,14 +54,19 @@ export function PaperPlanStep({
   initialEndsAt = null,
   durationMinutes,
   alwaysOpen = false,
+  existingQuestionCount = 0,
 }: {
   alwaysOpen?: boolean;
   initial: PaperPlan | null;
   /** Leave out to hide the Back button (when the plan is edited on its own). */
   onBack?: () => void;
-  onNext: (plan: PaperPlan, startsAt: string | null, endsAt: string | null) => void;
+  onNext: (plan: PaperPlan | undefined, startsAt: string | null, endsAt: string | null) => void;
   /** Stores the plan and start time (edit page). Throws with a readable message when it fails. */
-  save?: (plan: PaperPlan, startsAt: string | null, endsAt: string | null) => Promise<void>;
+  save?: (
+    plan: PaperPlan | undefined,
+    startsAt: string | null,
+    endsAt: string | null,
+  ) => Promise<void>;
   /** When given, there is no button: the page saves this step when the trainer presses Next. */
   registerSave?: RegisterSave;
   nextLabel?: string;
@@ -72,7 +77,11 @@ export function PaperPlanStep({
   initialEndsAt?: string | null;
   /** Duration from the Basics step, used to warn when the exam would already be over. */
   durationMinutes?: number;
+  existingQuestionCount?: number;
 }) {
+  const [addPlan, setAddPlan] = useState(false);
+  const canKeepExistingPaper = !initial && existingQuestionCount > 0;
+  const keepExistingPaper = canKeepExistingPaper && !addPlan;
   const [start, setStart] = useState<StartValue>(toStartValue(initialStartsAt));
   const [startErrors, setStartErrors] = useState<StartErrors>({});
   const [closing, setClosing] = useState<StartValue>(() => {
@@ -131,25 +140,27 @@ export function PaperPlanStep({
 
   /** Reads the form: the plan and start time when they are valid, otherwise what is wrong. */
   function build():
-    | { ok: true; plan: PaperPlan; startsAt: string | null; endsAt: string | null }
+    | { ok: true; plan?: PaperPlan; startsAt: string | null; endsAt: string | null }
     | { ok: false; problem: string; startErrors?: StartErrors; closingErrors?: StartErrors } {
     // A kind with no questions does not need marks.
     const marksOf = (k: Kind) =>
       !chosen[k] || (n(k) === 0 && rows[k].marks.trim() === '') ? 0 : num(rows[k].marks);
     const countOf = (k: Kind) => (chosen[k] ? num(rows[k].count) : 0);
-    if (!KINDS.some((k) => chosen[k])) {
+    if (!keepExistingPaper && !KINDS.some((k) => chosen[k])) {
       return { ok: false, problem: 'Choose at least one question type for this paper.' };
     }
-    const parsed = paperPlanSchema.safeParse({
-      totalQuestions: totalNum,
-      singleCount: countOf('SINGLE'),
-      multiCount: countOf('MULTI'),
-      subjectiveCount: countOf('SUBJECTIVE'),
-      singleMarks: marksOf('SINGLE'),
-      multiMarks: marksOf('MULTI'),
-      subjectiveMarks: marksOf('SUBJECTIVE'),
-    });
-    if (!parsed.success) {
+    const parsed = keepExistingPaper
+      ? null
+      : paperPlanSchema.safeParse({
+          totalQuestions: totalNum,
+          singleCount: countOf('SINGLE'),
+          multiCount: countOf('MULTI'),
+          subjectiveCount: countOf('SUBJECTIVE'),
+          singleMarks: marksOf('SINGLE'),
+          multiMarks: marksOf('MULTI'),
+          subjectiveMarks: marksOf('SUBJECTIVE'),
+        });
+    if (parsed && !parsed.success) {
       return { ok: false, problem: parsed.error.issues[0]?.message ?? 'Check the plan' };
     }
     // An always-open exam has no start time to choose.
@@ -169,7 +180,7 @@ export function PaperPlanStep({
     if (end.errors.date || end.errors.time) {
       return { ok: false, problem: 'Check the closing time.', closingErrors: end.errors };
     }
-    return { ok: true, plan: parsed.data, startsAt: when.iso, endsAt: end.iso };
+    return { ok: true, plan: parsed?.data, startsAt: when.iso, endsAt: end.iso };
   }
 
   function next() {
@@ -217,141 +228,161 @@ export function PaperPlanStep({
 
   return (
     <section className="form-section form-full">
-      <h3>Plan the paper</h3>
-      <p className="card-sub">
-        Tell us the shape of the paper first: how many questions of each type, and how many marks
-        each one is worth. You add the questions themselves in the next step, and we show how many
-        are still to go.
-      </p>
+      {canKeepExistingPaper && (
+        <div className="toolbar">
+          <p className="muted">
+            {existingQuestionCount} existing{' '}
+            {existingQuestionCount === 1 ? 'question' : 'questions'} in this paper.
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            small
+            onClick={() => {
+              setAddPlan(!addPlan);
+              setError('');
+            }}
+          >
+            {addPlan ? 'Use existing paper' : 'Set a paper plan'}
+          </Button>
+        </div>
+      )}
       {(error || externalError) && <Alert>{error || externalError}</Alert>}
-
-      <div className="field-row field-row-3" style={{ alignItems: 'start' }}>
-        <label className="field">
-          <span>
-            Total number of questions
-            <Req />
-          </span>
-          <input
-            type="number"
-            min={1}
-            max={LIMITS.MAX_QUESTIONS_PER_EXAM}
-            value={total}
-            onChange={(e) => setTotal(e.target.value)}
-          />
-          <small className="muted">The types you choose below must add up to this.</small>
-        </label>
-      </div>
-
-      <div className="type-pick" role="group" aria-label="Question types in this paper">
-        <p className="type-pick-title">
-          Which question types does this paper have?
-          <Req />
+      <div hidden={keepExistingPaper}>
+        <h3>Plan the paper</h3>
+        <p className="card-sub">
+          Tell us the shape of the paper first: how many questions of each type, and how many marks
+          each one is worth. You add the questions themselves in the next step, and we show how many
+          are still to go.
         </p>
-        <div className="type-pick-grid">
-          {KINDS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              className={`type-chip${chosen[k] ? ' on' : ''}`}
-              aria-pressed={chosen[k]}
-              onClick={() => toggleKind(k)}
-            >
-              <span className="type-chip-box" aria-hidden="true">
-                {chosen[k] && <Icon name="check" size={13} />}
-              </span>
-              <span className="type-chip-text">
+        <div className="field-row field-row-3" style={{ alignItems: 'start' }}>
+          <label className="field">
+            <span>
+              Total number of questions
+              <Req />
+            </span>
+            <input
+              type="number"
+              min={1}
+              max={LIMITS.MAX_QUESTIONS_PER_EXAM}
+              value={total}
+              onChange={(e) => setTotal(e.target.value)}
+            />
+            <small className="muted">The types you choose below must add up to this.</small>
+          </label>
+        </div>
+
+        <div className="type-pick" role="group" aria-label="Question types in this paper">
+          <p className="type-pick-title">
+            Which question types does this paper have?
+            <Req />
+          </p>
+          <div className="type-pick-grid">
+            {KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                className={`type-chip${chosen[k] ? ' on' : ''}`}
+                aria-pressed={chosen[k]}
+                onClick={() => toggleKind(k)}
+              >
+                <span className="type-chip-box" aria-hidden="true">
+                  {chosen[k] && <Icon name="check" size={13} />}
+                </span>
+                <span className="type-chip-text">
+                  <b>{QUESTION_TYPE_LABELS[k]}</b>
+                  <small>{HINT[k]}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="plan-types">
+          {KINDS.filter((k) => chosen[k]).map((k) => (
+            <div className="plan-type" key={k}>
+              <div className="plan-type-name">
                 <b>{QUESTION_TYPE_LABELS[k]}</b>
-                <small>{HINT[k]}</small>
-              </span>
-            </button>
+                <small className="muted">{HINT[k]}</small>
+              </div>
+              <label className="field">
+                <span>
+                  Questions
+                  <Req />
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={LIMITS.MAX_QUESTIONS_PER_EXAM}
+                  aria-label={`${QUESTION_TYPE_LABELS[k]} questions`}
+                  value={rows[k].count}
+                  onChange={(e) => patch(k, { count: e.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span>
+                  Marks each
+                  <Req />
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.25"
+                  aria-label={`${QUESTION_TYPE_LABELS[k]} marks each`}
+                  value={rows[k].marks}
+                  onChange={(e) => patch(k, { marks: e.target.value })}
+                />
+              </label>
+              <div className="plan-type-sum" aria-hidden="true">
+                <small className="muted">Marks</small>
+                <b>{Math.round(n(k) * m(k) * 100) / 100}</b>
+              </div>
+            </div>
           ))}
         </div>
-      </div>
 
-      <div className="plan-types">
-        {KINDS.filter((k) => chosen[k]).map((k) => (
-          <div className="plan-type" key={k}>
-            <div className="plan-type-name">
-              <b>{QUESTION_TYPE_LABELS[k]}</b>
-              <small className="muted">{HINT[k]}</small>
+        {(() => {
+          const anyChosen = KINDS.some((k) => chosen[k]);
+          const known = Number.isFinite(totalNum) && totalNum > 0;
+          const pct = known ? Math.min(100, Math.round((assigned / totalNum) * 100)) : 0;
+          const state = left === null || !anyChosen ? 'idle' : left === 0 ? 'ok' : 'warn';
+          const hint =
+            state === 'idle'
+              ? 'Choose the question types above.'
+              : state === 'ok'
+                ? 'All questions are assigned.'
+                : left! > 0
+                  ? `${left} more question${left === 1 ? '' : 's'} to assign.`
+                  : `${-left!} question${left === -1 ? '' : 's'} over the total.`;
+          return (
+            <div
+              className={`plan-summary ${state}`}
+              role="status"
+              aria-label="Total marks and questions assigned"
+            >
+              <div className="ps-card">
+                <span className="ps-label">Questions assigned</span>
+                <div className="ps-figure">
+                  <b>{assigned}</b>
+                  {known && <span>of {totalNum}</span>}
+                </div>
+                <div className="ps-bar" aria-hidden="true">
+                  <i style={{ width: `${pct}%` }} />
+                </div>
+                <span className="ps-hint">{hint}</span>
+              </div>
+              <div className="ps-card ps-marks">
+                <span className="ps-label">Total marks</span>
+                <div className="ps-figure">
+                  <b>{totalMarks}</b>
+                </div>
+                <span className="ps-hint">Fills in as you add marks per question.</span>
+              </div>
             </div>
-            <label className="field">
-              <span>
-                Questions
-                <Req />
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={LIMITS.MAX_QUESTIONS_PER_EXAM}
-                aria-label={`${QUESTION_TYPE_LABELS[k]} questions`}
-                value={rows[k].count}
-                onChange={(e) => patch(k, { count: e.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span>
-                Marks each
-                <Req />
-              </span>
-              <input
-                type="number"
-                min={0}
-                max={100}
-                step="0.25"
-                aria-label={`${QUESTION_TYPE_LABELS[k]} marks each`}
-                value={rows[k].marks}
-                onChange={(e) => patch(k, { marks: e.target.value })}
-              />
-            </label>
-            <div className="plan-type-sum" aria-hidden="true">
-              <small className="muted">Marks</small>
-              <b>{Math.round(n(k) * m(k) * 100) / 100}</b>
-            </div>
-          </div>
-        ))}
+          );
+        })()}
       </div>
-
-      {(() => {
-        const anyChosen = KINDS.some((k) => chosen[k]);
-        const known = Number.isFinite(totalNum) && totalNum > 0;
-        const pct = known ? Math.min(100, Math.round((assigned / totalNum) * 100)) : 0;
-        const state = left === null || !anyChosen ? 'idle' : left === 0 ? 'ok' : 'warn';
-        const hint =
-          state === 'idle'
-            ? 'Choose the question types above.'
-            : state === 'ok'
-              ? 'All questions are assigned.'
-              : left! > 0
-                ? `${left} more question${left === 1 ? '' : 's'} to assign.`
-                : `${-left!} question${left === -1 ? '' : 's'} over the total.`;
-        return (
-          <div
-            className={`plan-summary ${state}`}
-            role="status"
-            aria-label="Total marks and questions assigned"
-          >
-            <div className="ps-card">
-              <span className="ps-label">Questions assigned</span>
-              <div className="ps-figure">
-                <b>{assigned}</b>
-                {known && <span>of {totalNum}</span>}
-              </div>
-              <div className="ps-bar" aria-hidden="true">
-                <i style={{ width: `${pct}%` }} />
-              </div>
-              <span className="ps-hint">{hint}</span>
-            </div>
-            <div className="ps-card ps-marks">
-              <span className="ps-label">Total marks</span>
-              <div className="ps-figure">
-                <b>{totalMarks}</b>
-              </div>
-              <span className="ps-hint">Fills in as you add marks per question.</span>
-            </div>
-          </div>
-        );
-      })()}
 
       {alwaysOpen ? (
         <p className="card-sub">

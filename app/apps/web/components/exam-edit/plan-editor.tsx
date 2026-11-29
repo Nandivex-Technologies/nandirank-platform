@@ -20,12 +20,13 @@ export function PlanEditor({
   const plan = exam.paperPlan;
 
   // Saved when the trainer presses Next (see `registerSave`).
-  async function save(next: PaperPlan, startsAt: string | null, endsAt: string | null) {
+  async function save(next: PaperPlan | undefined, startsAt: string | null, endsAt: string | null) {
     try {
-      // endsAt null = closes when its time is up (start plus duration).
+      // A schedule-only edit should not reapply the plan's marks to the existing questions.
+      const paperPlan = JSON.stringify(next) === JSON.stringify(plan) ? undefined : next;
       await api(`/exams/${exam.id}`, {
         method: 'PATCH',
-        body: { paperPlan: next, startsAt, endsAt },
+        body: { paperPlan, startsAt, endsAt },
       });
     } catch (err) {
       throw new Error(describeError(err).message);
@@ -33,7 +34,6 @@ export function PlanEditor({
     await reload();
   }
 
-  const left = plan ? plan.totalQuestions - exam.questionCount : 0;
   return (
     <div>
       <PlanProgress exam={exam} />
@@ -42,6 +42,7 @@ export function PlanEditor({
         initialStartsAt={exam.startsAt}
         initialEndsAt={exam.endsAt}
         durationMinutes={exam.durationMinutes}
+        existingQuestionCount={exam.questionCount}
         alwaysOpen={exam.alwaysOpen}
         onNext={() => undefined}
         save={save}

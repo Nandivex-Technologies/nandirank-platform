@@ -11,6 +11,7 @@ import { Alert, Button, describeError } from '../ui';
 import { api } from '../../lib/api';
 import { confirmDialog } from '../dialogs';
 import { PasteQuestions } from './paste-questions';
+import { questionsProblem } from './steps';
 
 export const TYPE_LABEL = QUESTION_TYPE_LABELS;
 
@@ -44,8 +45,10 @@ export function QuestionsTab({
   // The question being written in the add editor (it exists as soon as it is valid).
   const [liveId, setLiveId] = useState<string | null>(null);
   const [mode, setMode] = useState<AddMode | null>(null);
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
   const base = `/exams/${exam.id}`;
+  const paperReady = questionsProblem(exam) === null;
 
   async function run(action: () => Promise<unknown>) {
     setError('');
@@ -69,7 +72,15 @@ export function QuestionsTab({
     <div>
       {error && <Alert>{error}</Alert>}
       <PlanProgress exam={exam} />
-      {!locked && (
+      {!locked && paperReady && !adding && mode === null && (
+        <div className="toolbar">
+          <h2>Review questions</h2>
+          <Button type="button" variant="secondary" small onClick={() => setAdding(true)}>
+            Add questions
+          </Button>
+        </div>
+      )}
+      {!locked && (!paperReady || adding || mode !== null) && (
         <section className="add-panel" aria-label="Add questions">
           <div className="add-head">
             <h2>Add questions</h2>

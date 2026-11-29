@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import type { ExamSummaryDto } from '@parakh/shared';
+import type { ExamDetailDto, ExamSummaryDto } from '@parakh/shared';
 import { Alert, Button, PageHeader, Shell, StatusBadge, describeError } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useRequireAuth } from '../../lib/auth';
@@ -22,8 +22,9 @@ export default function ExamsPage() {
   async function duplicate(id: string) {
     setError('');
     try {
-      const copy = await api<{ id: string }>(`/exams/${id}/duplicate`, { method: 'POST' });
-      window.location.href = `/exams/edit/?id=${copy.id}`;
+      const copy = await api<ExamDetailDto>(`/exams/${id}/duplicate`, { method: 'POST' });
+      const step = copy.alwaysOpen ? 'publish' : 'plan';
+      window.location.href = `/exams/edit/?id=${copy.id}&step=${step}`;
     } catch (err) {
       setError(describeError(err).message);
     }

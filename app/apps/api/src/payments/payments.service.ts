@@ -232,7 +232,12 @@ export class PaymentsService {
     }
     const claimed = await this.prisma.exam.updateMany({
       where: { id: exam.id, status: 'DRAFT' },
-      data: { status: 'PUBLISHED', code, publishedAt: new Date() },
+      data: {
+        status: 'PUBLISHED',
+        code,
+        publishedAt: new Date(),
+        listedPublicly: exam.alwaysOpen ? true : undefined,
+      },
     });
     if (claimed.count === 0) throw new ConflictException('This exam is already published');
     await this.audit.log({

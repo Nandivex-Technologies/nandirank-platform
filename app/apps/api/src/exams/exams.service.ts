@@ -139,7 +139,7 @@ export class ExamsService {
   }
 
   /**
-   * A new draft with the same settings, questions and certificate design. It has no code, no
+   * A new draft with the same settings, paper plan, questions and certificate design. It has no code, no
    * payment and no dates (a new window is needed to publish), and does not share the logo file.
    */
   async duplicate(user: AuthUser, examId: string): Promise<ExamDetailDto> {
@@ -161,10 +161,11 @@ export class ExamsService {
           nandivexHosted: source.nandivexHosted,
           studentFeePaise: source.studentFeePaise,
           alwaysOpen: source.alwaysOpen,
+          listedPublicly: source.alwaysOpen,
           catalogSummary: source.catalogSummary,
           catalogTopics: source.catalogTopics,
           catalogCategory: source.catalogCategory,
-          title: `Copy of ${source.title}`.slice(0, 200),
+          title: `Copy of ${source.title}`.slice(0, 150),
           description: source.description,
           instructions: source.instructions,
           durationMinutes: source.durationMinutes,
@@ -174,6 +175,7 @@ export class ExamsService {
           strikePolicy: source.strikePolicy,
           maxStrikes: source.maxStrikes,
           certificate: (source.certificate ?? undefined) as Prisma.InputJsonValue | undefined,
+          paperPlan: source.paperPlan ?? undefined,
           aiBrief: (source.aiBrief ?? undefined) as Prisma.InputJsonValue | undefined,
           questions: {
             create: source.questions.map((q) => ({

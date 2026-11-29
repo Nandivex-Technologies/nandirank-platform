@@ -407,6 +407,38 @@ describe('always-open exams', () => {
     expect((await ctx.http().get('/catalog/exams').expect(200)).body.exams).toHaveLength(0);
   });
 
+  it('publishes an always-open copy with its own public listing, including older draft copies', async () => {
+    const source = await publishAlwaysOpen({ written: true });
+    const { body: copy } = await ctx
+      .http()
+      .post(`/exams/${source.id}/duplicate`)
+      .set(auth(admin))
+      .expect(201);
+    expect(copy).toMatchObject({
+      alwaysOpen: true,
+      listedPublicly: true,
+      questionCount: 2,
+      code: null,
+    });
+    expect((await ctx.http().get('/catalog/exams').expect(200)).body.exams).toHaveLength(1);
+
+    // Drafts duplicated before the fix inherited the default listing flag.
+    await ctx.prisma.exam.update({ where: { id: copy.id }, data: { listedPublicly: false } });
+    const { body: published } = await ctx
+      .http()
+      .post(`/exams/${copy.id}/publish`)
+      .set(auth(admin))
+      .expect(200);
+    expect(published.code).not.toBe(source.code);
+    expect(
+      (await ctx.http().get(`/catalog/exams/${published.code}`).expect(200)).body,
+    ).toMatchObject({
+      title: copy.title,
+      questionCount: 2,
+      totalMarks: 5,
+    });
+  });
+
   it('emails an objective-only result the moment the student submits', async () => {
     const exam = await publishAlwaysOpen({ written: false });
     const { student, enrollmentId } = await studentJoins(exam.code);

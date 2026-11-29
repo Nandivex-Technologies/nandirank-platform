@@ -4,7 +4,7 @@ export const metadata = { title: 'Refund policy' };
 
 export default function RefundPolicyPage() {
   return (
-    <LegalPage title="Refund policy" updated="last updated 24 November 2026" draft={false}>
+    <LegalPage title="Refund policy" updated="last updated 29 November 2026">
       <p>
         This policy sets out the terms for cancellations and refunds for services bought on
         NandiRank (app.nandirank.nandivex.com), operated by NandiVex Technologies.
@@ -18,9 +18,8 @@ export default function RefundPolicyPage() {
           of a verified platform error, the amount is refunded in full.
         </li>
         <li>
-          <b>Platform-wide outage:</b> if an exam cannot be completed because of a verified outage
-          on the NandiRank servers, we will give you a free re-test or a full refund, at our
-          discretion.
+          <b>Platform outage.</b> If a verified NandiRank outage prevents you from completing an
+          exam, we will offer a free retest or a full refund, at our discretion.
         </li>
         <li>
           <b>The trainer cancels the exam:</b> if you had not started it, your fee is refunded in
@@ -68,6 +67,7 @@ export default function RefundPolicyPage() {
           ID and payment reference, or use the <a href="/contact/">contact page</a>.
         </li>
       </ul>
+      <p>Your rights under applicable consumer protection law continue to apply.</p>
     </LegalPage>
   );
 }

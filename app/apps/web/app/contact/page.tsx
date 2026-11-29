@@ -4,7 +4,7 @@ export const metadata = { title: 'Contact' };
 
 export default function ContactPage() {
   return (
-    <LegalPage title="Contact us" updated="last updated 24 November 2026" draft={false}>
+    <LegalPage title="Contact us" updated="last updated 24 November 2026">
       <p>
         We are here to help. If you have questions about our platform, examinations, payments, or
         data privacy, please reach out to us.

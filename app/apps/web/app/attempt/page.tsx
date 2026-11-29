@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AutosaveQueue,
+  EXAM_DESKTOP_MESSAGE,
+  EXAM_DESKTOP_REQUIRED,
   type AttemptAnswerDto,
   type AttemptDto,
   type AttemptTimingDto,
@@ -27,6 +29,9 @@ import {
   isAnswered,
   type SaveState,
 } from '../../components/attempt/helpers';
+
+const EXAM_OPEN_ELSEWHERE =
+  'This exam is open on another device. Return to that device or contact your exam organiser.';
 
 export default function AttemptPage() {
   const { user, loading } = useRequireAuth();
@@ -111,7 +116,7 @@ export default function AttemptPage() {
         } catch (err) {
           if (err instanceof ApiError && err.status === 409) return 'ended';
           if (err instanceof ApiError && err.code === 'DEVICE_MISMATCH') {
-            setFatal(err.message);
+            setFatal(EXAM_OPEN_ELSEWHERE);
             return 'fatal';
           }
           return 'retry';
@@ -134,10 +139,12 @@ export default function AttemptPage() {
       .catch((err) =>
         setFatal(
           err instanceof ApiError && err.code === 'DEVICE_MISMATCH'
-            ? err.message
-            : err instanceof ApiError && err.status === 404
-              ? 'This exam attempt was not found.'
-              : 'Could not load the exam. Check your connection and refresh.',
+            ? EXAM_OPEN_ELSEWHERE
+            : err instanceof ApiError && err.code === EXAM_DESKTOP_REQUIRED
+              ? EXAM_DESKTOP_MESSAGE
+              : err instanceof ApiError && err.status === 404
+                ? 'This exam attempt was not found.'
+                : 'Could not load the exam. Check your connection and refresh.',
         ),
       );
   }, [id, user]);
@@ -202,6 +209,7 @@ export default function AttemptPage() {
   const submit = useCallback(async () => {
     if (!attempt || ended.current) return;
     setSubmitting(true);
+    setError('');
     try {
       if (timer.current) clearTimeout(timer.current);
       const saved = queue ? await queue.flushWithRetries(3, 1000) : 'saved';
@@ -215,7 +223,7 @@ export default function AttemptPage() {
         // the server submits at the deadline anyway.
         setSaveState('error');
         setError(
-          `Your last ${queue?.size ?? 0} answer(s) are not saved yet, so the exam was not submitted. Check your connection; we keep retrying.`,
+          'Some answers are still saving. Check your connection, then try submitting again.',
         );
         timer.current = setTimeout(() => void flush(), 3000);
         return;
@@ -224,8 +232,12 @@ export default function AttemptPage() {
       ended.current = true;
       setAttempt(done);
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    } catch {
-      setError('Could not submit. Check your connection and try again.');
+    } catch (err) {
+      if (err instanceof ApiError && err.code === 'DEVICE_MISMATCH') {
+        setFatal(EXAM_OPEN_ELSEWHERE);
+      } else {
+        setError('Could not submit your exam. Check your connection and try again.');
+      }
     } finally {
       setSubmitting(false);
       setConfirmSubmit(false);
@@ -261,7 +273,7 @@ export default function AttemptPage() {
         }
       } catch (err) {
         if (active && err instanceof ApiError && err.code === 'DEVICE_MISMATCH') {
-          setFatal(err.message);
+          setFatal(EXAM_OPEN_ELSEWHERE);
         }
       } finally {
         syncing = false;
@@ -342,7 +354,7 @@ export default function AttemptPage() {
           setWarning(
             attempt.strikePolicy === 'AUTO_SUBMIT'
               ? `Warning ${res.strikes} of ${attempt.maxStrikes}: stay on the exam screen. ${attempt.maxStrikes} warnings submit your exam automatically.`
-              : `Warning ${res.strikes}: please stay on the exam screen. Your trainer can see this.`,
+              : `Warning ${res.strikes}: please stay on the exam screen.`,
           );
         }
       } catch {

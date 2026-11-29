@@ -61,15 +61,32 @@ const whenShort = (iso: string | null) =>
       })
     : 'Not set';
 
+const EXAM_INSTRUCTIONS = [
+  {
+    icon: 'timer',
+    text: 'Once you begin, the timer keeps running if you leave or refresh.',
+  },
+  {
+    icon: 'eye',
+    text: 'Stay on the exam screen. Leaving it may be recorded.',
+  },
+  {
+    icon: 'mail',
+    text: 'We will email your result once marking is complete.',
+  },
+] as const;
+
+function joinError(err: unknown, fallback: string) {
+  if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
+    return describeError(err).message;
+  }
+  return fallback;
+}
+
 function JoinHero({ info }: { info: JoinInfoDto }) {
   const by = `${info.trainerName}${info.orgName ? `, ${info.orgName}` : ''}`;
   const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
   const free = info.feePaise === 0;
-  const notes = [
-    'The timer runs on our server and keeps counting if you leave or refresh.',
-    'Switching tabs or windows during the exam may be recorded.',
-    'Your score, answer key and certificate are emailed after you submit.',
-  ];
   return (
     <aside className="jx-hero">
       <div className="jx-head">
@@ -118,8 +135,8 @@ function JoinHero({ info }: { info: JoinInfoDto }) {
       <div className="jx-notes">
         <h3>Before you begin</h3>
         <ul>
-          {notes.map((n) => (
-            <li key={n}>{n}</li>
+          {EXAM_INSTRUCTIONS.map(({ text }) => (
+            <li key={text}>{text}</li>
           ))}
         </ul>
       </div>
@@ -150,7 +167,6 @@ function Tile({ value, label }: { value: number; label: string }) {
 function WaitingRoom({
   info,
   name,
-  email,
   startsAt,
   starting,
   notice,
@@ -160,7 +176,6 @@ function WaitingRoom({
 }: {
   info: JoinInfoDto;
   name: string;
-  email: string;
   startsAt: number;
   starting: boolean;
   notice?: string;
@@ -203,18 +218,10 @@ function WaitingRoom({
   const rules = [
     {
       icon: 'clock' as const,
-      text: 'Keep this page open. The exam opens on its own at the start time.',
+      text: 'Keep this page open. Your exam starts automatically at the scheduled time.',
     },
-    { icon: 'zap' as const, text: 'Use a stable internet connection and keep this tab in front.' },
-    {
-      icon: 'timer' as const,
-      text: 'The timer runs on our server and keeps counting if you leave or refresh.',
-    },
-    { icon: 'eye' as const, text: 'Switching tabs or windows during the exam may be recorded.' },
-    {
-      icon: 'mail' as const,
-      text: 'Your score, answer key and certificate are emailed after you submit.',
-    },
+    { icon: 'zap' as const, text: 'Use a stable internet connection.' },
+    ...EXAM_INSTRUCTIONS,
   ];
 
   return (
@@ -277,10 +284,7 @@ function WaitingRoom({
             <span className="gw-avatar" aria-hidden="true">
               {name.trim().charAt(0).toUpperCase() || 'S'}
             </span>
-            <div>
-              <b>{name}</b>
-              <span>{email}</span>
-            </div>
+            <b>{name}</b>
           </div>
         </div>
         <div className="wr-panel">
@@ -368,11 +372,6 @@ export default function JoinPage() {
 
   const student = auth.user?.role === 'STUDENT' ? auth.user : null;
 
-  const fail = (err: unknown) =>
-    setError(
-      err instanceof Error && !(err instanceof ApiError) ? err.message : describeError(err).message,
-    );
-
   /** After the email is proven: find this student's seat, if they already have one. */
   const loadSeat = useCallback(async (examCode: string) => {
     const mine = await api<EnrollmentDto | null>(`/join/${encodeURIComponent(examCode)}/mine`);
@@ -401,7 +400,7 @@ export default function JoinPage() {
       setError(
         err instanceof ApiError && err.status === 404
           ? 'No exam found for that code. Check it and try again.'
-          : describeError(err).message,
+          : joinError(err, 'Could not open the exam. Please try again.'),
       );
     } finally {
       setBusy(false);
@@ -451,7 +450,7 @@ export default function JoinPage() {
       setStep('otp');
       setCooldown(30);
     } catch (err) {
-      fail(err);
+      setError(joinError(err, 'Could not send the verification code. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -472,7 +471,7 @@ export default function JoinPage() {
       setCooldown(30);
       setNote('A new code is on its way. Check your spam folder too.');
     } catch (err) {
-      fail(err);
+      setError(joinError(err, 'Could not send a new verification code. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -492,7 +491,7 @@ export default function JoinPage() {
       auth.setSession(session);
       await loadSeat(info.code);
     } catch (err) {
-      fail(err);
+      setError(joinError(err, 'Could not verify your email. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -517,7 +516,7 @@ export default function JoinPage() {
       }
       await loadSeat(info.code);
     } catch (err) {
-      fail(err);
+      setError(joinError(err, 'Could not confirm your seat. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -574,7 +573,7 @@ export default function JoinPage() {
         }));
       window.location.href = `/attempt/?id=${attempt.id}`;
     } catch (err) {
-      fail(err);
+      setError(joinError(err, 'Could not start the exam. Please try again.'));
       setBusy(false);
     }
   }
@@ -798,9 +797,8 @@ export default function JoinPage() {
                           <p className="pay-note">
                             <Icon name="shield" size={14} />
                             <span>
-                              A receipt is emailed to you. Once you pay, the seat is yours and the
-                              fee is not refunded. See the{' '}
-                              <Link href="/refund-policy/">refund policy</Link>.
+                              We will email your receipt. Review the{' '}
+                              <Link href="/refund-policy/">refund policy</Link> before paying.
                             </span>
                           </p>
                         )}
@@ -822,7 +820,6 @@ export default function JoinPage() {
     <WaitingRoom
       info={info}
       name={auth.user?.name ?? name}
-      email={auth.user?.email ?? email}
       startsAt={info.startsAt ? new Date(info.startsAt).getTime() : Date.now()}
       starting={starting}
       notice={note}

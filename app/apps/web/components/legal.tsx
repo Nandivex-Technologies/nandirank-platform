@@ -4,10 +4,6 @@ import { LEGAL_VERSION } from '@parakh/shared';
 import { Brand } from './app-shell';
 import { BackButton } from './back-button';
 
-/** Shown on every legal page until the owner or a lawyer has approved the wording. */
-const DRAFT_NOTICE =
-  'Draft wording. It describes how the platform works today and has not yet been reviewed by a lawyer. Items in [square brackets] must be filled in or confirmed by NandiVex Technologies before launch.';
-
 export const LEGAL_LINKS = [
   { href: '/terms/', label: 'Terms' },
   { href: '/privacy/', label: 'Privacy' },
@@ -19,13 +15,10 @@ export const LEGAL_LINKS = [
 export function LegalPage({
   title,
   updated,
-  draft = true,
   children,
 }: {
   title: string;
   updated?: string;
-  /** False once the page has no [bracketed] items left and the owner has approved the wording. */
-  draft?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -40,11 +33,6 @@ export function LegalPage({
           Version {LEGAL_VERSION}
           {updated ? `, ${updated}` : ''}
         </p>
-        {draft && (
-          <div className="alert alert-info" role="note">
-            {DRAFT_NOTICE}
-          </div>
-        )}
         {children}
       </main>
     </div>

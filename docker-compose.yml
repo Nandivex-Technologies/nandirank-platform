@@ -85,13 +85,12 @@ services:
       OTP_SECRET: local-docker-otp-secret-0123456789abcdef
       DATA_ENCRYPTION_KEY: local-docker-data-key-0123456789abcdef
       SES_EVENTS_KEY: local-docker-ses-events-key
-      # Emails are only printed to the API log unless you copy .env.example to .env and fill in Resend.
+      # Emails are only printed to the API log unless you copy .env.example to .env and fill in AWS SES.
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-465}
-      SMTP_USER: ${SMTP_USER:-}
-      SMTP_PASS: ${SMTP_PASS:-}
-      SMTP_FROM: ${SMTP_FROM:-}
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      SES_FROM_EMAIL: ${SES_FROM_EMAIL:-no-reply@nandirank.nandivex.com}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       PAYMENT_PROVIDER: fake
       STORAGE_DRIVER: memory
       COOKIE_SECURE: "false"

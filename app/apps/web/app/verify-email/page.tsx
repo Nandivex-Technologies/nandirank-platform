@@ -107,7 +107,12 @@ export default function VerifyEmailPage() {
           </Button>
         </form>
         <p className="links">
-          <button type="button" className="btn btn-secondary" onClick={resend} disabled={!email || cooldown > 0}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={resend}
+            disabled={!email || cooldown > 0}
+          >
             {resendLabel(cooldown)}
           </button>
         </p>

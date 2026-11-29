@@ -1,8 +1,8 @@
 'use client';
 
-import { COPY } from '../../lib/copy';
+import { COPY, resendLabel } from '../../lib/copy';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AuthResponse } from '@parakh/shared';
 import { verifyEmailSchema } from '@parakh/shared';
 import {
@@ -27,6 +27,13 @@ export default function VerifyEmailPage() {
   const [formError, setFormError] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
+  // Seconds until "Resend code" works again. A code was just emailed, so it starts running.
+  const [cooldown, setCooldown] = useState(60);
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -58,6 +65,7 @@ export default function VerifyEmailPage() {
   }
 
   async function resend() {
+    if (cooldown > 0) return;
     setFormError('');
     setInfo('');
     try {
@@ -66,9 +74,8 @@ export default function VerifyEmailPage() {
         body: { email, purpose: 'VERIFY_EMAIL' },
         auth: false,
       });
-      setInfo(
-        'If the address is right, a new code is on its way. Codes can be re-sent once a minute.',
-      );
+      setCooldown(60);
+      setInfo('If the address is right, a new code is on its way. Check your spam folder too.');
     } catch (err) {
       setFormError(describeError(err).message);
     }
@@ -100,8 +107,8 @@ export default function VerifyEmailPage() {
           </Button>
         </form>
         <p className="links">
-          <button type="button" className="btn btn-secondary" onClick={resend} disabled={!email}>
-            {COPY.resendCode}
+          <button type="button" className="btn btn-secondary" onClick={resend} disabled={!email || cooldown > 0}>
+            {resendLabel(cooldown)}
           </button>
         </p>
       </Card>

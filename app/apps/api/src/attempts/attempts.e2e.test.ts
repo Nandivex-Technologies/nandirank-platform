@@ -60,12 +60,14 @@ describe('starting', () => {
     await start().expect(409);
   });
 
-  it('never sends answers, explanations or rubrics', async () => {
+  it('keeps answer keys and unnecessary candidate details out of the attempt response', async () => {
     const a = await begin();
     const raw = JSON.stringify(a);
     expect(raw).not.toContain('correctOptions');
     expect(raw).not.toContain('SECRET EXPLANATION');
     expect(raw).not.toContain('SECRET RUBRIC');
+    expect(raw).not.toContain('sam@example.com');
+    expect(raw).not.toContain(exam.code);
     expect(a.questions).toHaveLength(3);
     expect(a.questions.map((q) => q.number)).toEqual([1, 2, 3]);
   });

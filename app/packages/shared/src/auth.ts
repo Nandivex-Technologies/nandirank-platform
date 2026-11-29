@@ -23,8 +23,8 @@ const phoneSchema = z
   .trim()
   .regex(/^\+?[0-9]{7,15}$/, 'Enter a valid phone number');
 
-/** Bump when /terms, /privacy or /refund-policy change in a way users must accept again. */
-export const LEGAL_VERSION = '2026-11-19-draft';
+/** Version recorded when a user accepts the current terms and privacy policy. */
+export const LEGAL_VERSION = '2026-11-29';
 
 export const registerSchema = z.object({
   name: z.string().trim().min(2, 'Enter your name').max(100),

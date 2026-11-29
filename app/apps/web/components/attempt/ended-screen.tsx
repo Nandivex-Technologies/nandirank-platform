@@ -5,23 +5,18 @@ import type { AttemptDto } from '@parakh/shared';
 import { Icon } from '../icons';
 import { END_TEXT } from './helpers';
 
-/** Shown after the exam ends: what was saved and what happens next. */
+/** Shown after the exam ends. */
 export function AttemptEnded({ attempt }: { attempt: AttemptDto }) {
   const steps = [
     {
       icon: 'check' as const,
-      title: 'Answers saved',
-      text: 'Everything you answered is stored. You can close this page.',
+      title: 'Submission complete',
+      text: 'You can safely close this page.',
     },
     {
       icon: 'mail' as const,
       title: 'Result by email',
-      text: 'Your score, answer key and certificate are emailed as soon as marking is complete: right away for choice-only exams, after your trainer marks written answers otherwise.',
-    },
-    {
-      icon: 'book' as const,
-      title: 'Practice code',
-      text: 'A practice code for the same questions follows after the exam closes.',
+      text: 'We will email your result once marking is complete. If you earn a certificate, it will be included.',
     },
   ];
   return (
@@ -51,12 +46,6 @@ export function AttemptEnded({ attempt }: { attempt: AttemptDto }) {
                 <dt>Duration</dt>
                 <dd>{attempt.exam.durationMinutes} min</dd>
               </div>
-              {attempt.exam.code && (
-                <div>
-                  <dt>Exam code</dt>
-                  <dd>{attempt.exam.code}</dd>
-                </div>
-              )}
             </dl>
           </div>
           <div className="gate-info-card">
@@ -65,10 +54,7 @@ export function AttemptEnded({ attempt }: { attempt: AttemptDto }) {
               <span className="gate-avatar" aria-hidden="true">
                 {attempt.student.name.trim().charAt(0).toUpperCase() || 'S'}
               </span>
-              <div>
-                <b>{attempt.student.name}</b>
-                <span>{attempt.student.email}</span>
-              </div>
+              <b>{attempt.student.name}</b>
             </div>
           </div>
         </div>

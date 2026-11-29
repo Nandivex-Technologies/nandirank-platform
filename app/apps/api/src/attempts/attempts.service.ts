@@ -196,7 +196,7 @@ export class AttemptsService {
     });
     const student = await this.prisma.user.findUniqueOrThrow({
       where: { id: user.id },
-      select: { name: true, email: true },
+      select: { name: true },
     });
     const live = attempt.status === 'IN_PROGRESS';
 
@@ -242,7 +242,6 @@ export class AttemptsService {
         title: exam.title,
         instructions: exam.instructions,
         durationMinutes: exam.durationMinutes,
-        code: exam.code,
         trainerName: exam.nandivexHosted ? 'NandiVex Technologies' : exam.examiner.name,
         orgName: exam.nandivexHosted ? null : (exam.examiner.examinerProfile?.orgName ?? null),
         questionCount: exam.questions.length,

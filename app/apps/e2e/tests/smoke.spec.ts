@@ -128,6 +128,7 @@ test('join with a code and an emailed code, take the exam on a phone and submit'
   await page.goto('/join/');
   await page.getByPlaceholder('NVX-XXXXXX').fill(examCode);
   await page.getByRole('button', { name: 'Find exam' }).click();
+  await expect(page.getByText('Once you begin, the timer keeps running')).toBeVisible();
   await page.getByLabel(/Full name/).fill(student.name);
   await page.getByLabel('Email').fill(student.email);
   await page.getByRole('checkbox').check();
@@ -171,6 +172,8 @@ test('join with a code and an emailed code, take the exam on a phone and submit'
   await page.getByRole('button', { name: 'Submit exam' }).last().click();
   await dialog.getByRole('button', { name: 'Yes, submit exam' }).click();
   await expect(page.getByRole('heading', { name: 'Exam submitted' })).toBeVisible();
+  await expect(page.getByText(student.email, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(examCode, { exact: true })).toHaveCount(0);
 });
 
 test('mark the written answer and publish results', async ({ page }) => {

@@ -126,8 +126,6 @@ export interface AttemptDto extends AttemptTimingDto {
     title: string;
     instructions: string | null;
     durationMinutes: number;
-    /** Share code, shown on the start screen. */
-    code: string | null;
     trainerName: string;
     orgName: string | null;
     questionCount: number;
@@ -136,7 +134,7 @@ export interface AttemptDto extends AttemptTimingDto {
     endsAt: string | null;
   };
   /** Who is taking the exam. */
-  student: { name: string; email: string };
+  student: { name: string };
   /** Empty once the attempt has ended. */
   questions: AttemptQuestionDto[];
   answers: Record<string, AttemptAnswerDto>;

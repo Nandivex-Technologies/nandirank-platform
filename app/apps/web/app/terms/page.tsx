@@ -4,25 +4,24 @@ export const metadata = { title: 'Terms of use' };
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of use" updated="last updated 24 November 2026" draft={false}>
+    <LegalPage title="Terms of use" updated="last updated 29 November 2026">
       <p>
-        Welcome to NandiRank. By accessing or using our platform at app.nandirank.nandivex.com, you
-        agree to comply with and be bound by these Terms of Use.
+        These terms apply when you use NandiRank at app.nandirank.nandivex.com. By accepting them,
+        you agree to follow them when using the platform.
       </p>
 
       <h2>1. Who we are</h2>
       <p>
-        NandiRank (&quot;Service&quot;, &quot;Platform&quot;) is an online examination, assessment
-        and digital certificate verification service operated by NandiVex Technologies
-        (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;).
+        NandiVex Technologies operates NandiRank, an online platform for examinations, assessments
+        and digital certificate verification.
       </p>
 
       <h2>2. User accounts</h2>
       <ul>
-        <li>You must give a valid email address and your real name.</li>
+        <li>Use your real name and a valid email address you can access.</li>
         <li>
-          You are responsible for keeping your password private and for everything done under your
-          account.
+          Keep your password and verification codes private. Contact us promptly if you suspect
+          unauthorised access to your account.
         </li>
         <li>
           Trainers and students have different accounts. A person who needs both roles must use two
@@ -33,8 +32,8 @@ export default function TermsPage() {
       <h2>3. Trainers and exam management</h2>
       <ul>
         <li>
-          Trainers create and publish exams, pay the publishing fee, and are solely responsible for
-          the accuracy of questions, answer keys, fair marking and what they promise their students.
+          Trainers are responsible for the accuracy of their exam content and answer keys, fair
+          marking, and the exam requirements and outcomes they communicate to candidates.
         </li>
         <li>Trainers may only upload content they have the legal right or licence to use.</li>
         <li>
@@ -45,17 +44,17 @@ export default function TermsPage() {
       <h2>4. Students and exam conduct</h2>
       <ul>
         <li>
-          Students must take exams on their own and must not share questions, answers or study
-          material during an active session.
+          Complete the exam independently and follow the organiser’s instructions. Use only
+          authorised materials and do not share questions or answers during the exam.
         </li>
         <li>
-          <b>Proctoring records:</b> during an exam the platform records events such as leaving or
-          switching the exam screen (tab switch), how long the session is active, your IP address
-          and device identifiers.
+          NandiRank records activity such as leaving the exam screen. The{' '}
+          <a href="/privacy/">privacy policy</a> explains what is collected and who can access it.
         </li>
         <li>
-          If the trainer has turned it on, going over the tab-switching limit may submit the exam
-          automatically.
+          Reaching the warning limit can submit your exam automatically if the organiser has enabled
+          automatic submission. The timer continues if you leave or refresh the page, and the exam
+          is submitted when time runs out.
         </li>
         <li>Copying, pasting and right-click actions are blocked during an active test.</li>
       </ul>
@@ -64,8 +63,8 @@ export default function TermsPage() {
       <ul>
         <li>Prices are shown in Indian rupees (INR) before you pay.</li>
         <li>
-          Payments are processed by secure, RBI-compliant payment partners. We do not store your
-          debit or credit card numbers or UPI PIN.
+          Our payment provider processes your payment. NandiRank retains the transaction information
+          needed for receipts, payment support and refunds.
         </li>
         <li>
           Refunds are governed by our <a href="/refund-policy/">refund policy</a>.
@@ -75,12 +74,12 @@ export default function TermsPage() {
       <h2>6. Digital certificates</h2>
       <ul>
         <li>
-          A certificate shows the candidate&apos;s account name, the exam title, the date and the
-          score or result.
+          Certificate eligibility depends on the exam’s rules. An issued certificate identifies its
+          holder and the exam.
         </li>
         <li>
-          Each certificate has a unique serial number and a digital signature that anyone can check
-          on our public verification page.
+          Anyone with the certificate number or verification link can check the certificate’s status
+          using the public verification page.
         </li>
         <li>
           We may revoke a certificate that was issued because of a technical fault or obtained by
@@ -108,11 +107,10 @@ export default function TermsPage() {
         </li>
       </ul>
 
-      <h2>9. Governing law and jurisdiction</h2>
+      <h2>9. Governing law and consumer rights</h2>
       <p>
-        These terms are governed by the laws of India. Any legal dispute or claim arising out of or
-        related to these terms is subject to the exclusive jurisdiction of the competent courts in
-        India.
+        The laws of India govern these terms. Your rights and remedies under applicable consumer
+        protection law continue to apply.
       </p>
 
       <h2>10. Changes and contact</h2>

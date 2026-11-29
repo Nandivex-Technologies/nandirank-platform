@@ -32,7 +32,7 @@ export function AttemptTopBar({
           {saveState === 'saving'
             ? 'Saving…'
             : saveState === 'error'
-              ? 'Offline, retrying…'
+              ? 'Trying to save…'
               : 'All saved'}
         </span>
         {attempt.strikePolicy !== 'OFF' && (

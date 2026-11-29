@@ -41,17 +41,17 @@ Region is `ap-south-1`. Terraform state is configured in `infra/terraform/backen
 
 ## 3. Deploy
 
-Normal path: merge to `main` → **CI** passes → run **Deploy production** by hand from the Actions tab (web to S3 and CloudFront, API image to ECR, then `deploy.sh` on the host over SSM). `deploy.sh` runs `prisma migrate deploy` **before** starting the new version; a failed migration stops the deploy and leaves the running version alone. It then waits up to 60 seconds for `/health` to report the database `ok`.
+After a merge to `main`, **CI** runs the checks and then calls **Deploy production** automatically. The pipeline deploys the API through ECR and SSM, then publishes the web app and website through S3 and CloudFront. `deploy.sh` runs `prisma migrate deploy` **before** starting the new version. A failed migration stops the deploy and leaves the running version alone. The script then waits up to 60 seconds for `/health` to report the database `ok`.
 
 The coding-submission migration preserves old judging records in PostgreSQL at `archive."CodeSubmission"`. The API no longer queries those records.
 
 Watch the run in the GitHub Actions tab. The image build normally takes about 5 minutes. If it has run past 10 minutes it is stuck: cancel it, wait for it to show cancelled, then **Re-run all jobs**.
 
-Deploys are manual only: there is no automatic trigger, and the `production` environment can require a reviewer.
+The `production` environment allows deployments from `main` without a separate approval. Automatic runs skip a commit that has already been superseded on `main`. To redeploy the current revision manually, run **Deploy production** on `main` from the Actions tab.
 
 ## 4. Roll back
 
-Code: open the last good **Deploy production** run in GitHub Actions and **Re-run all jobs**. A re-run builds and deploys that run's commit, not the latest one.
+Revert the faulty change on `main` to deploy the rollback through CI. If the last good deployment was triggered manually through **Deploy production**, you can also select **Re-run all jobs** on that specific run to redeploy its commit.
 
 **Database changes do not roll back.** Migrations only go forward. Going back to older code is safe only if the older code tolerates the newer schema. All migrations so far only add columns and tables, with one exception: `20261130100000_exam_status_cleanup` removed unused values from the `ExamStatus` enum. Code from before that migration will **not** run against a database that has had it. If a bad migration is the problem, restore the database (section 7) rather than rolling the code back.
 
@@ -66,7 +66,7 @@ Normal path (Admin → Payments): find the payment, press **Refund**, give a rea
 
 ## 6. Rotate secrets
 
-Edit the parameter in SSM (`/parakh/<environment>/<NAME>`, type SecureString), then **deploy** (re-run the latest Deploy production run) so `deploy.sh` rewrites `.env` and restarts the containers.
+Edit the parameter in SSM (`/parakh/<environment>/<NAME>`, type SecureString), then run **Deploy production** on `main` so `deploy.sh` rewrites `.env` and restarts the containers.
 
 | Secret                                   | Effect of changing it                                                                                                                                                                                                                                                                                                                                                                            |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

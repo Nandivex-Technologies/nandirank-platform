@@ -1,13 +1,13 @@
 name: Deploy production
 
-# Manual only, from the Actions tab. The `production` GitHub environment holds the AWS variables
-# and should require a reviewer, so every production deploy is approved by a person.
+# CI calls this after all checks pass on main. Manual runs use the same production pipeline.
 on:
+  workflow_call:
   workflow_dispatch:
 
 concurrency:
   group: deploy-production
-  cancel-in-progress: false
+  queue: max
 
 defaults:
   run:
@@ -22,7 +22,36 @@ env:
   AWS_REGION: ap-south-1
 
 jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      eligible: ${{ steps.revision.outputs.eligible }}
+    steps:
+      - name: Check the revision for automatic deployment
+        id: revision
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # A re-run of a manual deployment can still roll back to its original commit.
+          if [[ "$GITHUB_EVENT_NAME" == 'workflow_dispatch' ]]; then
+            echo 'eligible=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$latest" == "$GITHUB_SHA" ]]; then
+            echo 'eligible=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'This commit has been superseded on main.'
+          fi
+
   backend:
+    needs: preflight
+    if: needs.preflight.outputs.eligible == 'true'
     # The server is ARM (Graviton), so build on a native ARM runner.
     runs-on: ubuntu-24.04-arm
     environment: production

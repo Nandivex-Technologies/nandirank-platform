@@ -8,7 +8,7 @@ import {
   type CertKind,
 } from '@parakh/shared';
 import { NANDIVEX_LOGO_BASE64 } from './nandivex-logo';
-import { PARAKH_LOGO_BASE64 } from './parakh-logo';
+import { NANDIRANK_LOGO_BASE64 } from './nandirank-logo';
 import { CERT_SIGNATURE_BASE64 } from './signature';
 
 export interface CertificateFacts {
@@ -138,7 +138,7 @@ export async function renderCertificate(input: {
   // One fixed design for every certificate. The trainer only chooses the logo.
   const accent = hexToRgb(CERT_ACCENT_HEX);
 
-  const parakhLogo = await embedImage(doc, Buffer.from(PARAKH_LOGO_BASE64, 'base64'));
+  const nandirankLogo = await embedImage(doc, Buffer.from(NANDIRANK_LOGO_BASE64, 'base64'));
   const nandivexLogo = await embedImage(doc, Buffer.from(NANDIVEX_LOGO_BASE64, 'base64'));
   const trainer = input.nandivexOnly ? null : await embedImage(doc, input.trainerLogo);
   const signature = await embedImage(
@@ -205,7 +205,7 @@ export async function renderCertificate(input: {
   const gap = 40;
   const row: { img: PDFImage; w: number }[] = [];
   if (trainer) row.push({ img: trainer, w: 130 });
-  if (parakhLogo) row.push({ img: parakhLogo, w: 176 });
+  if (nandirankLogo) row.push({ img: nandirankLogo, w: 176 });
   if (nandivexLogo) row.push({ img: nandivexLogo, w: 180 });
   const rowWidth = row.reduce((sum, l) => sum + l.w, 0) + gap * Math.max(0, row.length - 1);
   let logoX = cx - rowWidth / 2;

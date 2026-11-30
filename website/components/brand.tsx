@@ -10,7 +10,7 @@ export function Brand() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         className="brand-logo"
-        src="/parakh-logo.png"
+        src="/nandirank-logo.png"
         alt="NandiRank by NandiVex Technologies"
       />
     </Link>

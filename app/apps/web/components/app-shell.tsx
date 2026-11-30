@@ -17,13 +17,13 @@ export function Brand({ compact, light }: { compact?: boolean; light?: boolean }
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         className="brand-logo"
-        src={light ? '/parakh-logo-white.png' : '/parakh-logo.png'}
+        src={light ? '/nandirank-logo-white.png' : '/nandirank-logo.png'}
         alt="NandiRank by NandiVex Technologies"
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         className="brand-icon"
-        src={light ? '/parakh-icon-mono-white.png' : '/parakh-icon-mono.png'}
+        src={light ? '/nandirank-icon-mono-white.png' : '/nandirank-icon-mono.png'}
         alt=""
         aria-hidden="true"
       />

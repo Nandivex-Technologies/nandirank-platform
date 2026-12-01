@@ -23,7 +23,8 @@ async function fetchSecret(arn: string, region: string): Promise<DbSecret> {
   try {
     const out = await client.send(new GetSecretValueCommand({ SecretId: arn }));
     const parsed = JSON.parse(out.SecretString ?? '') as Partial<DbSecret>;
-    if (!parsed.username || !parsed.password) throw new Error('The database secret has no username or password.');
+    if (!parsed.username || !parsed.password)
+      throw new Error('The database secret has no username or password.');
     return { username: parsed.username, password: parsed.password };
   } finally {
     client.destroy();
@@ -62,7 +63,10 @@ export function watchDbSecret(
         if (secret.password !== currentPassword) onRotated();
       })
       .catch((err: unknown) =>
-        console.error('Could not check the database secret', err instanceof Error ? err.message : err),
+        console.error(
+          'Could not check the database secret',
+          err instanceof Error ? err.message : err,
+        ),
       );
   }, everyMs);
   timer.unref();

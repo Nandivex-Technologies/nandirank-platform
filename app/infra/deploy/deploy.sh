@@ -43,6 +43,9 @@ unset DB_SECRET
   echo "S3_BUCKET=${FILES_BUCKET}"
   echo "STORAGE_DRIVER=s3"
   echo "DATABASE_URL=${DATABASE_URL}"
+  # The API re-reads the secret itself, so a password rotation never leaves it with a stale one.
+  echo "DB_SECRET_ARN=${DB_SECRET_ARN}"
+  echo "DB_HOST=${DB_HOST}"
   echo "SENTRY_ENVIRONMENT=${ENVIRONMENT}"
   echo "SENTRY_RELEASE=${IMAGE_TAG}"
   aws ssm get-parameters-by-path --region "$AWS_REGION" --path "/parakh/${ENVIRONMENT}/" \

@@ -36,7 +36,7 @@ export const registerSchema = z.object({
   phone: phoneSchema.optional(),
   orgName: z.string().trim().max(120).optional(),
   acceptTerms: z.literal(true, {
-    errorMap: () => ({ message: 'Accept the Terms and Privacy Policy to continue' }),
+    error: 'Accept the Terms and Privacy Policy to continue',
   }),
 });
 export type RegisterInput = z.infer<typeof registerSchema>;
@@ -46,7 +46,7 @@ export const joinStartSchema = z.object({
   name: z.string().trim().min(2, 'Enter your name').max(100),
   email: emailSchema,
   acceptTerms: z.literal(true, {
-    errorMap: () => ({ message: 'Accept the Terms and Privacy Policy to continue' }),
+    error: 'Accept the Terms and Privacy Policy to continue',
   }),
 });
 export type JoinStartInput = z.infer<typeof joinStartSchema>;

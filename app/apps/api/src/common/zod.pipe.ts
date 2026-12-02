@@ -1,7 +1,7 @@
 import { BadRequestException, PipeTransform } from '@nestjs/common';
-import type { ZodTypeAny, z } from 'zod';
+import { z } from 'zod';
 
-export class ZodValidationPipe<T extends ZodTypeAny> implements PipeTransform {
+export class ZodValidationPipe<T extends z.ZodType> implements PipeTransform {
   constructor(private readonly schema: T) {}
 
   transform(value: unknown): z.infer<T> {
@@ -10,7 +10,7 @@ export class ZodValidationPipe<T extends ZodTypeAny> implements PipeTransform {
       throw new BadRequestException({
         statusCode: 400,
         message: 'Validation failed',
-        errors: result.error.flatten().fieldErrors,
+        errors: z.flattenError(result.error).fieldErrors,
       });
     }
     return result.data;

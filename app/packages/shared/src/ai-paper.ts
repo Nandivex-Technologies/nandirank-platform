@@ -12,6 +12,8 @@ import { questionInputSchema, type QuestionInput } from './exam';
 export const AI_PAPER_SCHEMA = 'parakh.paper.v1';
 /** Largest number of questions asked of the AI in one prompt. Bigger papers are split into parts. */
 export const AI_PROMPT_MAX_QUESTIONS = 25;
+/** Longest pasted AI answer that is parsed (a full 300-question paper is far below this). */
+export const AI_ANSWER_MAX_CHARS = 2_000_000;
 export const AI_SOURCE_MAX = 6000;
 
 export type AiQuestionType = 'SINGLE' | 'MULTI' | 'SUBJECTIVE';
@@ -378,7 +380,8 @@ function jsonOnly(raw: string): string | null {
 function endsEarly(json: string): boolean {
   let depth = 0;
   let inString = false;
-  for (let i = 0; i < json.length; i++) {
+  const end = Math.min(json.length, AI_ANSWER_MAX_CHARS);
+  for (let i = 0; i < end; i++) {
     const c = json[i];
     if (inString) {
       if (c === '\\') i++;
@@ -450,6 +453,9 @@ export function parseAiPaper(
     existingBodies?: string[];
   } = {},
 ): AiPaperCheck {
+  if (raw.length > AI_ANSWER_MAX_CHARS) {
+    return emptyCheck('The pasted text is too long. Paste only the JSON answer from the AI.');
+  }
   const json = jsonOnly(raw);
   if (!json)
     return emptyCheck('No JSON was found in the pasted text. Paste the AI answer in full.');

@@ -168,8 +168,7 @@ async function main() {
       console.log(`Removed ${users} load-test users and their exam data.`);
       return;
     }
-    const password =
-      process.env.LOAD_PASSWORD ?? `Load-${Math.random().toString(36).slice(2, 12)}9`;
+    const password = process.env.LOAD_PASSWORD ?? `Load-${randomBytes(8).toString('hex')}9`;
     const result = await seedLoadTest(prisma, {
       students: value('students', 500),
       minutes: value('minutes', 30),

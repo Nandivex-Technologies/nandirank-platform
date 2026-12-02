@@ -53,7 +53,7 @@ test('create an exam and publish it', async ({ page, request }) => {
   // Pick the question types first; each one then gets its own count and marks.
   for (const type of ['MCQ (Single)', 'MCQ (Multiple)', 'Subjective']) {
     await page
-      .getByRole('button', { name: new RegExp(`^${type.replace(/[()]/g, '\\$&')}`) })
+      .getByRole('button', { name: new RegExp(`^${type.replace(/[\\()]/g, '\\$&')}`) })
       .click();
   }
   await page.getByLabel('MCQ (Single) questions').fill('1');

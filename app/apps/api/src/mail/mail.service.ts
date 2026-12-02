@@ -14,7 +14,16 @@ export const MAIL_TRANSPORT = Symbol('MAIL_TRANSPORT');
 export function createTransport(env: Env): MailTransport {
   switch (env.MAIL_TRANSPORT) {
     case 'ses':
-      return new SesTransport(env.AWS_REGION, env.SES_FROM_EMAIL, env.SES_CONFIGURATION_SET);
+      return new SesTransport(
+        env.AWS_REGION,
+        {
+          accounts: env.SES_FROM_EMAIL,
+          certificates: env.MAIL_FROM_CERTIFICATES,
+          billing: env.MAIL_FROM_BILLING,
+          replyTo: env.MAIL_REPLY_TO,
+        },
+        env.SES_CONFIGURATION_SET,
+      );
     case 'smtp':
       return new SmtpTransport({
         host: env.SMTP_HOST as string,
@@ -69,6 +78,7 @@ export class MailService {
     r: { examTitle: string; serialNo: string; verifyUrl: string; pdf: Buffer },
   ): Promise<string | undefined> {
     return this.transport.send({
+      kind: 'certificates',
       to,
       subject: `Your certificate for "${r.examTitle}"`,
       text: `Hi ${name},\n\nCongratulations! Your certificate for "${r.examTitle}" is attached.\n\nSerial: ${r.serialNo}\nAnyone can check it is genuine at:\n${r.verifyUrl}\n`,
@@ -263,6 +273,7 @@ Your payment for "${r.examTitle}" went through after the exam's closing time had
     const joinUrl = `${this.env.WEB_ORIGIN.split(',')[0].trim()}/join/?code=${encodeURIComponent(r.code)}`;
     const date = r.paidAt.toISOString().slice(0, 10);
     return this.deliver({
+      kind: 'billing',
       to,
       subject: `Receipt ${r.receiptNo}: your exam is published`,
       text: `Hi ${name},
@@ -327,6 +338,7 @@ ${r.certificate.verifyUrl}
       certHtml = `<p>Your <strong>${what}</strong> is attached.</p><p style="font-size:14px">Serial: <strong>${esc(r.certificate.serialNo)}</strong><br>Anyone can check it is genuine at <a href="${esc(r.certificate.verifyUrl)}">${esc(r.certificate.verifyUrl)}</a></p>`;
     }
     return this.transport.send({
+      kind: 'certificates',
       to,
       subject: `Your results are out: ${r.examTitle}`,
       text: `Hi ${name},
@@ -448,6 +460,7 @@ A practice code for the same questions will be emailed to you separately.
     const rupees = (r.amountPaise / 100).toFixed(2);
     const date = r.paidAt.toISOString().slice(0, 10);
     return this.deliver({
+      kind: 'billing',
       to,
       subject: `Payout of INR ${rupees} sent`,
       text: `Hi ${name},\n\nNandiVex Technologies has sent your NandiRank earnings.\n\nAmount: INR ${rupees}\nSent to: ${r.destination}\nReference (UTR): ${r.utr}\nDate: ${date}\n`,
@@ -465,6 +478,7 @@ A practice code for the same questions will be emailed to you separately.
   ) {
     const rupees = (r.amountPaise / 100).toFixed(2);
     return this.deliver({
+      kind: 'billing',
       to,
       subject: `Refund of INR ${rupees}`,
       text: `Hi ${name},\n\nWe have refunded INR ${rupees} for ${r.what}.\nReason: ${r.reason}\nIt reaches your original payment method in a few working days.\n`,
@@ -495,6 +509,7 @@ A practice code for the same questions will be emailed to you separately.
         ? `Opens ${r.startsAt.toISOString()} and closes ${r.endsAt.toISOString()} (UTC).`
         : '';
     return this.deliver({
+      kind: 'billing',
       to,
       subject: `Receipt ${r.receiptNo}: you have joined "${r.examTitle}"`,
       text: `Hi ${name},\n\nYou have joined "${r.examTitle}". ${window}\nTo start, open ${this.joinUrl(r.code)} when the exam opens, confirm your email with the code we send, and press Start.\n\nReceipt ${r.receiptNo}, ${date}\nExam fee: INR ${rupees} (final price, no GST added)\n`,

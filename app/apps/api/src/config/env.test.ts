@@ -17,7 +17,7 @@ const prod = {
   S3_BUCKET: 'b',
   MAIL_TRANSPORT: 'ses',
   DATA_ENCRYPTION_KEY: 'c'.repeat(32),
-  WEB_ORIGIN: 'https://parakh.nandivex.in',
+  WEB_ORIGIN: 'https://rank.nandivex.com',
 };
 
 describe('production guards', () => {
@@ -37,7 +37,7 @@ describe('production guards', () => {
     ['fake payments', { PAYMENT_PROVIDER: 'fake' }],
     ['memory storage', { STORAGE_DRIVER: 'memory' }],
     ['log mail', { MAIL_TRANSPORT: 'log' }],
-    ['http origin', { WEB_ORIGIN: 'http://parakh.nandivex.in' }],
+    ['http origin', { WEB_ORIGIN: 'http://rank.nandivex.com' }],
   ])('refuses %s in production', (_n, over) => {
     expect(() => loadEnv({ ...prod, ...over })).toThrow(/Unsafe production/);
   });

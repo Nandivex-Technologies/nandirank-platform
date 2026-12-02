@@ -16,7 +16,13 @@ const schema = z.object({
   /** Where contact-form messages are delivered. */
   CONTACT_INBOX: z.string().email().default('support@nandivex.com'),
   MAIL_TRANSPORT: z.enum(['ses', 'smtp', 'log', 'memory']).default('log'),
-  SES_FROM_EMAIL: z.string().default('no-reply@nandirank.nandivex.com'),
+  // Sender addresses, all on the verified nandivex.com domain. SES_FROM_EMAIL is the general one (sign-in codes,
+  // account notices); certificates and billing mail use their own addresses so replies and filters stay clean.
+  SES_FROM_EMAIL: z.string().default('accounts@nandivex.com'),
+  MAIL_FROM_CERTIFICATES: z.string().default('certificates@nandivex.com'),
+  MAIL_FROM_BILLING: z.string().default('billing@nandivex.com'),
+  // Where replies to general mail go (billing mail replies go to MAIL_FROM_BILLING).
+  MAIL_REPLY_TO: z.string().default('support@nandivex.com'),
   SES_CONFIGURATION_SET: z.string().optional(),
   // Used when MAIL_TRANSPORT=smtp. SMTP_SECURE defaults to true on port 465 and false otherwise.
   SMTP_HOST: z.string().optional(),

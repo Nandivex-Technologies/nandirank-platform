@@ -6,7 +6,7 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms of use" updated="last updated 29 November 2026">
       <p>
-        These terms apply when you use NandiRank at app.nandirank.nandivex.com. By accepting them,
+        These terms apply when you use NandiRank at rank.nandivex.com. By accepting them,
         you agree to follow them when using the platform.
       </p>
 

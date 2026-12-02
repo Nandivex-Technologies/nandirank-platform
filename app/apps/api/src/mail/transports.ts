@@ -94,7 +94,8 @@ export class SesTransport implements MailTransport {
   async send(message: MailMessage): Promise<string | undefined> {
     const kind = message.kind ?? 'accounts';
     const from = `NandiRank <${this.senders[kind]}>`;
-    const replyTo = message.replyTo ?? (kind === 'billing' ? this.senders.billing : this.senders.replyTo);
+    const replyTo =
+      message.replyTo ?? (kind === 'billing' ? this.senders.billing : this.senders.replyTo);
     const res = await this.client.send(
       new SendEmailCommand({
         FromEmailAddress: from,

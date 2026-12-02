@@ -44,12 +44,12 @@ rank.nandivex.com {
 	}
 }
 
-# Company website. Enable this block at cutover, when nandivex.com DNS points at this server.
-# nandivex.com, www.nandivex.com {
-# 	encode gzip
-# 	handle {
-# 		root * /srv/site
-# 		try_files {path} {path}/index.html /index.html
-# 		file_server
-# 	}
-# }
+# Company website (nandivex.com), served from /opt/web/site.
+nandivex.com, www.nandivex.com {
+	encode gzip
+	handle {
+		root * /srv/site
+		try_files {path} {path}/index.html /index.html
+		file_server
+	}
+}

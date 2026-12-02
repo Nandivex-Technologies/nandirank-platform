@@ -12,3 +12,44 @@ api.nandivex.in {
 	encode gzip
 	reverse_proxy nandivex-api:4000
 }
+
+# ---- nandivex.com hosting (static frontends served by Caddy from /opt/web on the host) ----
+# Each site is a folder of built files under /opt/web (mounted read-only at /srv). Deploying a site
+# means replacing the files in its folder; no container restart is needed.
+# The old hosts above stay until the cutover, then they are removed (no redirects).
+
+# NandiVex platform: web app + its API under /api (Caddy strips the prefix).
+app.nandivex.com {
+	encode gzip
+	handle_path /api/* {
+		reverse_proxy nandivex-api:4000
+	}
+	handle {
+		root * /srv/platform
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# NandiRank: web app + its API under /api (static Next.js export, one folder per page).
+rank.nandivex.com {
+	encode gzip
+	handle_path /api/* {
+		reverse_proxy parakh-api-1:4000
+	}
+	handle {
+		root * /srv/rank
+		try_files {path} {path}/index.html
+		file_server
+	}
+}
+
+# Company website. Enable this block at cutover, when nandivex.com DNS points at this server.
+# nandivex.com, www.nandivex.com {
+# 	encode gzip
+# 	handle {
+# 		root * /srv/site
+# 		try_files {path} {path}/index.html /index.html
+# 		file_server
+# 	}
+# }

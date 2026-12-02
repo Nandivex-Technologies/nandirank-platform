@@ -1,21 +1,20 @@
 #!/bin/bash
 # Runs ON the EC2 host (invoked by GitHub Actions or manually through SSM Run Command).
 # Required environment: ENVIRONMENT, AWS_REGION, FILES_BUCKET, ECR_REGISTRY, IMAGE_TAG,
-#                       API_HOST, WEB_ORIGIN, DB_HOST, DB_SECRET_ARN
-# Optional: LEGACY_API_HOST, WEBSITE_ORIGIN
+#                       WEB_ORIGIN, DB_HOST, DB_SECRET_ARN
+# Optional: WEBSITE_ORIGIN
 set -euo pipefail
 
 APP_DIR=/opt/parakh
 cd "$APP_DIR"
 
 : "${ENVIRONMENT:?}" "${AWS_REGION:?}" "${FILES_BUCKET:?}" "${ECR_REGISTRY:?}" "${IMAGE_TAG:?}"
-: "${API_HOST:?}" "${WEB_ORIGIN:?}" "${DB_HOST:?}" "${DB_SECRET_ARN:?}"
+: "${WEB_ORIGIN:?}" "${DB_HOST:?}" "${DB_SECRET_ARN:?}"
 
 # Compose variables
 cat > .deploy.env <<EOF
 ECR_REGISTRY=${ECR_REGISTRY}
 IMAGE_TAG=${IMAGE_TAG}
-API_HOSTS=${API_HOST}${LEGACY_API_HOST:+, ${LEGACY_API_HOST}}
 ENVIRONMENT=${ENVIRONMENT}
 AWS_REGION=${AWS_REGION}
 EOF

@@ -57,9 +57,6 @@ jobs:
     environment: production
     env:
       IMAGE_TAG: ${{ github.sha }}
-      LEGACY_API_HOST: ${{ vars.LEGACY_API_HOSTNAME }}
-      LEGACY_WEB_HOST: ${{ vars.LEGACY_WEB_HOSTNAME }}
-      LEGACY_SITE_HOST: ${{ vars.LEGACY_SITE_HOSTNAME }}
     steps:
       - uses: actions/checkout@v5
       - uses: aws-actions/configure-aws-credentials@v6
@@ -81,8 +78,8 @@ jobs:
         run: |
           set -euo pipefail
           REGISTRY="${{ steps.ecr.outputs.registry }}"
-          WEB_ORIGIN="https://${{ vars.WEB_HOSTNAME }}${LEGACY_WEB_HOST:+,https://$LEGACY_WEB_HOST}"
-          WEBSITE_ORIGIN="https://${{ vars.SITE_HOSTNAME }}${LEGACY_SITE_HOST:+,https://$LEGACY_SITE_HOST}"
+          WEB_ORIGIN="https://${{ vars.WEB_HOSTNAME }}"
+          WEBSITE_ORIGIN="https://${{ vars.SITE_HOSTNAME }}"
           CMD_ID=$(aws ssm send-command \
             --instance-ids "${{ vars.INSTANCE_ID }}" \
             --document-name AWS-RunShellScript \
@@ -91,9 +88,9 @@ jobs:
             --parameters commands="[
               \"set -e\",
               \"mkdir -p /opt/parakh && cd /opt/parakh\",
-              \"aws s3 cp s3://${{ vars.FILES_BUCKET }}/deploy/ . --recursive --region $AWS_REGION\",
+              \"aws s3 cp s3://${{ vars.FILES_BUCKET }}/deploy/ . --recursive --exclude 'web/*' --region $AWS_REGION\",
               \"chmod +x deploy.sh\",
-              \"ENVIRONMENT=$ENVIRONMENT AWS_REGION=$AWS_REGION FILES_BUCKET=${{ vars.FILES_BUCKET }} ECR_REGISTRY=$REGISTRY IMAGE_TAG=$IMAGE_TAG API_HOST=${{ vars.API_HOSTNAME }} LEGACY_API_HOST=$LEGACY_API_HOST WEB_ORIGIN=$WEB_ORIGIN WEBSITE_ORIGIN=$WEBSITE_ORIGIN DB_HOST=${{ vars.DB_HOST }} DB_SECRET_ARN=${{ vars.DB_SECRET_ARN }} ./deploy.sh\"
+              \"ENVIRONMENT=$ENVIRONMENT AWS_REGION=$AWS_REGION FILES_BUCKET=${{ vars.FILES_BUCKET }} ECR_REGISTRY=$REGISTRY IMAGE_TAG=$IMAGE_TAG WEB_ORIGIN=$WEB_ORIGIN WEBSITE_ORIGIN=$WEBSITE_ORIGIN DB_HOST=${{ vars.DB_HOST }} DB_SECRET_ARN=${{ vars.DB_SECRET_ARN }} ./deploy.sh\"
             ]" \
             --query Command.CommandId --output text)
           aws ssm wait command-executed --command-id "$CMD_ID" --instance-id "${{ vars.INSTANCE_ID }}" || true
@@ -102,7 +99,7 @@ jobs:
             --query '[StandardOutputContent,StandardErrorContent]' --output text
           [ "$STATUS" = "Success" ] || { echo "Deploy failed: $STATUS"; exit 1; }
       - name: Smoke test
-        run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "https://${{ vars.API_HOSTNAME }}/health"
+        run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "https://${{ vars.WEB_HOSTNAME }}/api/health"
 
   web:
     # After the backend, so the new web app never talks to an older API.
@@ -118,10 +115,10 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
       - run: npm run build -w @parakh/shared
-        # NEXT_PUBLIC_* values are baked in at build time.
+        # NEXT_PUBLIC_* values are baked in at build time. The API is on the same host under /api.
       - run: npm run build -w @parakh/web
         env:
-          NEXT_PUBLIC_API_URL: https://${{ vars.API_HOSTNAME }}
+          NEXT_PUBLIC_API_URL: https://${{ vars.WEB_HOSTNAME }}/api
           NEXT_PUBLIC_WEBSITE_URL: https://${{ vars.SITE_HOSTNAME }}
           NEXT_PUBLIC_APP_URL: https://${{ vars.WEB_HOSTNAME }}
           NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
@@ -131,59 +128,18 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-      - name: Upload app to S3
+      - name: Publish the web app on the server
         run: |
-          # Hashed assets are immutable; HTML must always be revalidated.
-          aws s3 sync apps/web/out "s3://${{ vars.WEB_BUCKET }}" --delete \
-            --exclude "*.html" --cache-control "public,max-age=31536000,immutable"
-          aws s3 sync apps/web/out "s3://${{ vars.WEB_BUCKET }}" --delete \
-            --exclude "*" --include "*.html" --cache-control "public,max-age=0,must-revalidate"
-          # Files with fixed names (tab icon, robots, sitemap, manifest, share image) must not be cached for a year.
-          aws s3 cp apps/web/out "s3://${{ vars.WEB_BUCKET }}" --recursive --exclude "*" \
-            --include "robots.txt" --include "sitemap.xml" --include "favicon.ico" --include "favicon.png" \
-            --include "apple-touch-icon.png" --include "icon-*.png" --include "og-image.png" --include "parakh-*.png" \
-            --cache-control "public,max-age=3600"
-          aws s3 cp apps/web/out "s3://${{ vars.WEB_BUCKET }}" --recursive --exclude "*" --include "manifest.webmanifest" \
-            --cache-control "public,max-age=3600" --content-type "application/manifest+json"
-      - name: Invalidate CloudFront
-        run: aws cloudfront create-invalidation --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --paths "/*"
-
-  website:
-    needs: backend
-    runs-on: ubuntu-latest
-    environment: production
-    defaults:
-      run:
-        working-directory: website
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: website/package-lock.json
-      - run: npm ci
-      - run: npm run build
-        env:
-          NEXT_PUBLIC_SITE_URL: https://${{ vars.SITE_HOSTNAME }}
-          NEXT_PUBLIC_APP_URL: https://${{ vars.WEB_HOSTNAME }}
-          NEXT_PUBLIC_API_URL: https://${{ vars.API_HOSTNAME }}
-      - uses: aws-actions/configure-aws-credentials@v6
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-      - name: Upload website to S3
-        run: |
-          aws s3 sync out "s3://${{ vars.SITE_BUCKET }}" --delete \
-            --exclude "*.html" --cache-control "public,max-age=31536000,immutable"
-          aws s3 sync out "s3://${{ vars.SITE_BUCKET }}" --delete \
-            --exclude "*" --include "*.html" --cache-control "public,max-age=0,must-revalidate"
-          # Files with fixed names (tab icon, robots, sitemap, manifest, share image) must not be cached for a year.
-          aws s3 cp out "s3://${{ vars.SITE_BUCKET }}" --recursive --exclude "*" \
-            --include "robots.txt" --include "sitemap.xml" --include "favicon.ico" --include "favicon.png" \
-            --include "apple-touch-icon.png" --include "icon-*.png" --include "og-image.png" --include "parakh-*.png" \
-            --cache-control "public,max-age=3600"
-          aws s3 cp out "s3://${{ vars.SITE_BUCKET }}" --recursive --exclude "*" --include "manifest.webmanifest" \
-            --cache-control "public,max-age=3600" --content-type "application/manifest+json"
-      - name: Invalidate CloudFront
-        run: aws cloudfront create-invalidation --distribution-id "${{ vars.SITE_DISTRIBUTION_ID }}" --paths "/*"
+          set -euo pipefail
+          tar -czf rank.tgz -C apps/web/out .
+          aws s3 cp rank.tgz "s3://${{ vars.FILES_BUCKET }}/deploy/web/rank.tgz" --only-show-errors
+          CMD_ID=$(aws ssm send-command             --instance-ids "${{ vars.INSTANCE_ID }}"             --document-name AWS-RunShellScript             --comment "publish web ${{ github.sha }}"             --parameters commands="[
+              \"set -e\",
+              \"aws s3 cp s3://${{ vars.FILES_BUCKET }}/deploy/web/rank.tgz /tmp/rank.tgz --region $AWS_REGION --only-show-errors\",
+              \"rm -rf /opt/web/rank.new && mkdir -p /opt/web/rank.new && tar -xzf /tmp/rank.tgz -C /opt/web/rank.new\",
+              \"rm -rf /opt/web/rank.old; [ -d /opt/web/rank ] && mv /opt/web/rank /opt/web/rank.old; mv /opt/web/rank.new /opt/web/rank\",
+              \"rm -rf /opt/web/rank.old /tmp/rank.tgz; chmod -R a+rX /opt/web/rank\"
+            ]"             --query Command.CommandId --output text)
+          aws ssm wait command-executed --command-id "$CMD_ID" --instance-id "${{ vars.INSTANCE_ID }}" || true
+          STATUS=$(aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "${{ vars.INSTANCE_ID }}" --query Status --output text)
+          [ "$STATUS" = "Success" ] || { echo "Publish failed: $STATUS"; exit 1; }

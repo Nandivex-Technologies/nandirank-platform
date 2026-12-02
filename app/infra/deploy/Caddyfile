@@ -1,17 +1,7 @@
 # Caddy obtains and renews the HTTPS certificate automatically (Let's Encrypt).
-# DNS for every configured API hostname must point at this server.
-# Use the exact container name: the nandivex-api container is also on this network and answers to "api".
-{$API_HOSTS} {
-	encode gzip
-	reverse_proxy parakh-api-1:4000
-}
-
-# NandiVex company API (separate stack in /opt/nandivex; its container joins parakh_default as nandivex-api).
-# Keep this block: deploys overwrite the host Caddyfile with this file.
-api.nandivex.in {
-	encode gzip
-	reverse_proxy nandivex-api:4000
-}
+# Deploys overwrite the host Caddyfile with this file. The NandiRank API is served on rank.nandivex.com/api
+# and the NandiVex company API on app.nandivex.com/api (separate stack in /opt/nandivex; its container joins
+# parakh_default as nandivex-api). The old API hosts are retired.
 
 # ---- nandivex.com hosting (static frontends served by Caddy from /opt/web on the host) ----
 # Each site is a folder of built files under /opt/web (mounted read-only at /srv). Deploying a site

@@ -88,7 +88,7 @@ services:
       # Emails are only printed to the API log unless you copy .env.example to .env and fill in AWS SES.
       MAIL_TRANSPORT: ${MAIL_TRANSPORT:-log}
       AWS_REGION: ${AWS_REGION:-ap-south-1}
-      SES_FROM_EMAIL: ${SES_FROM_EMAIL:-no-reply@nandirank.nandivex.com}
+      SES_FROM_EMAIL: ${SES_FROM_EMAIL:-accounts@nandivex.com}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
       PAYMENT_PROVIDER: fake

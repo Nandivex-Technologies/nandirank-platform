@@ -16,6 +16,16 @@ export interface MailMessage {
   /** Where a reply goes, when it is not the sender (for example a contact-form visitor). */
   replyTo?: string;
   attachments?: MailAttachment[];
+  /** Which sender address to use. Defaults to 'accounts'. */
+  kind?: 'accounts' | 'certificates' | 'billing';
+}
+
+export interface MailSenders {
+  accounts: string;
+  certificates: string;
+  billing: string;
+  /** Reply-To for mail that does not set its own. */
+  replyTo: string;
 }
 
 export interface MailTransport {
@@ -75,22 +85,25 @@ export class SesTransport implements MailTransport {
 
   constructor(
     region: string,
-    private readonly from: string,
+    private readonly senders: MailSenders,
     private readonly configurationSet?: string,
   ) {
     this.client = new SESv2Client({ region });
   }
 
   async send(message: MailMessage): Promise<string | undefined> {
-    const from = `NandiRank <${this.from}>`;
+    const kind = message.kind ?? 'accounts';
+    const from = `NandiRank <${this.senders[kind]}>`;
+    const replyTo =
+      message.replyTo ?? (kind === 'billing' ? this.senders.billing : this.senders.replyTo);
     const res = await this.client.send(
       new SendEmailCommand({
         FromEmailAddress: from,
         Destination: { ToAddresses: [message.to] },
         ConfigurationSetName: this.configurationSet,
-        ReplyToAddresses: message.replyTo ? [message.replyTo] : undefined,
+        ReplyToAddresses: [replyTo],
         Content: message.attachments?.length
-          ? { Raw: { Data: buildRawEmail(from, message) } }
+          ? { Raw: { Data: buildRawEmail(from, { ...message, replyTo }) } }
           : {
               Simple: {
                 Subject: { Data: message.subject, Charset: 'UTF-8' },

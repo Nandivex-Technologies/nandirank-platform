@@ -372,7 +372,7 @@ describe('admin tools and email', () => {
     expect(att.filename).toMatch(/^certificate-PRK-/);
     expect(att.contentType).toBe('application/pdf');
     expect(att.content.subarray(0, 5).toString()).toBe('%PDF-');
-    expect(mails[0].text).toContain('https://parakh.nandivex.in/verify/?serial=PRK-');
+    expect(mails[0].text).toContain('https://rank.nandivex.com/verify/?serial=PRK-');
 
     expect((await rows('EMAILED')).rows).toHaveLength(2);
     const mine = (await get(sam, '/certificates/mine').expect(200)).body;
@@ -625,7 +625,7 @@ describe('mail bounce notices', () => {
 
 describe('raw email', () => {
   it('builds a multipart message with the PDF attached', () => {
-    const raw = buildRawEmail('Parakh <no-reply@parakh.nandivex.in>', {
+    const raw = buildRawEmail('Parakh <accounts@nandivex.com>', {
       to: 'sam@example.com',
       subject: 'Your certificate – ready',
       text: 'Hello',

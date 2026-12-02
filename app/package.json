@@ -49,6 +49,8 @@
     },
     "next": {
       "postcss": "^8.5.33"
-    }
+    },
+    "file-type": "^21.3.2",
+    "deepmerge-ts": "^8.0.0"
   }
 }

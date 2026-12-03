@@ -41,7 +41,9 @@ import { ENV, Env } from '../config/env';
 import { AuthService, Session } from './auth.service';
 
 export const REFRESH_COOKIE = 'prk_rt';
-const REFRESH_COOKIE_PATH = '/auth';
+/** The path the browser sees for the auth routes, which includes any prefix the proxy strips. */
+export const refreshCookiePath = (env: Pick<Env, 'API_PATH_PREFIX'>) =>
+  `${env.API_PATH_PREFIX}/auth`;
 const GENERIC_OK = { message: 'If the details are correct, an email is on its way.' };
 
 // Auth endpoints are brute-force and email-flooding targets. Per IP there is only a generous ceiling
@@ -197,7 +199,7 @@ export class AuthController {
       httpOnly: true,
       secure: this.env.cookieSecure,
       sameSite: 'lax',
-      path: REFRESH_COOKIE_PATH,
+      path: refreshCookiePath(this.env),
       expires: session.refreshExpiresAt,
     });
   }
@@ -207,7 +209,7 @@ export class AuthController {
       httpOnly: true,
       secure: this.env.cookieSecure,
       sameSite: 'lax',
-      path: REFRESH_COOKIE_PATH,
+      path: refreshCookiePath(this.env),
     });
   }
 }

@@ -11,7 +11,7 @@ import {
   type UpdateProfileInput,
 } from '@parakh/shared';
 import { AuthService } from '../auth/auth.service';
-import { REFRESH_COOKIE } from '../auth/auth.controller';
+import { REFRESH_COOKIE, refreshCookiePath } from '../auth/auth.controller';
 import { AuthUser, CurrentUser } from '../common/decorators';
 import { requestMeta } from '../common/request-meta';
 import { ZodValidationPipe } from '../common/zod.pipe';
@@ -62,7 +62,7 @@ export class UsersController {
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.account.deleteAccount(user, body.password, requestMeta(req));
-    res.clearCookie(REFRESH_COOKIE, { path: '/auth' });
+    res.clearCookie(REFRESH_COOKIE, { path: refreshCookiePath(this.env) });
     return { deleted: true as const };
   }
 
@@ -80,7 +80,7 @@ export class UsersController {
       httpOnly: true,
       secure: this.env.cookieSecure,
       sameSite: 'lax',
-      path: '/auth',
+      path: refreshCookiePath(this.env),
       expires: session.refreshExpiresAt,
     });
     return session.response;

@@ -19,7 +19,8 @@ export function BackButton({ homeLabel = 'Back to home' }: { homeLabel?: string 
       cameFromHere = false;
     }
     if (cameFromHere) router.back();
-    else router.push('/');
+    // A full page load: "/" is the landing page, which the app router cannot render.
+    else window.location.assign('/');
   }
   return (
     <button type="button" className="btn btn-secondary btn-small" onClick={back}>

@@ -7,10 +7,20 @@ import { useAuth } from '../lib/auth';
 import { Icon, type IconName } from './icons';
 
 /** The icon alone shows when the sidebar is collapsed. */
-export function Brand({ compact, light }: { compact?: boolean; light?: boolean }) {
+export function Brand({
+  compact,
+  light,
+  href = '/',
+}: {
+  compact?: boolean;
+  light?: boolean;
+  href?: string;
+}) {
+  // "/" is the landing page, a separate static export: it needs a full page load, not a router push.
+  const Tag = href === '/' ? 'a' : Link;
   return (
-    <Link
-      href="/"
+    <Tag
+      href={href}
       className={`brand${light ? ' brand-light' : ''}${compact ? ' brand-compact' : ''}`}
       aria-label="NandiRank by NandiVex Technologies"
     >
@@ -27,7 +37,7 @@ export function Brand({ compact, light }: { compact?: boolean; light?: boolean }
         alt=""
         aria-hidden="true"
       />
-    </Link>
+    </Tag>
   );
 }
 
@@ -181,7 +191,8 @@ export function AppShell({ children, narrow }: { children: React.ReactNode; narr
     >
       <aside className="sidebar" aria-label="Main navigation">
         <div className="sidebar-head">
-          <Brand />
+          {/* Signed in: the logo opens the dashboard, not the public landing page at "/". */}
+          <Brand href="/dashboard/" />
         </div>
         <nav className="nav">
           {items.map((item, i) => {

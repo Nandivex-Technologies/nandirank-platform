@@ -1,6 +1,6 @@
 /** Where this website is served (its own address). Set NEXT_PUBLIC_SITE_URL at build time. */
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://nandirank.nandivex.com"
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://rank.nandivex.com"
 ).replace(/\/$/, "");
 
 export const SITE_NAME = "NandiRank";

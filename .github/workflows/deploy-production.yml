@@ -112,18 +112,34 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: app/package-lock.json
+          cache-dependency-path: |
+            app/package-lock.json
+            website/package-lock.json
+      # The landing page (/website) is built before the app is installed, as in CI, so it cannot
+      # pick up a second copy of React from app/node_modules.
+      - name: Build the landing page
+        working-directory: website
+        env:
+          NEXT_PUBLIC_SITE_URL: https://${{ vars.WEB_HOSTNAME }}
+          NEXT_PUBLIC_APP_URL: https://${{ vars.WEB_HOSTNAME }}
+          NEXT_PUBLIC_API_URL: https://${{ vars.WEB_HOSTNAME }}/api
+        run: |
+          npm ci
+          npm run build
       - run: npm ci
       - run: npm run build -w @parakh/shared
         # NEXT_PUBLIC_* values are baked in at build time. The API is on the same host under /api.
       - run: npm run build -w @parakh/web
         env:
           NEXT_PUBLIC_API_URL: https://${{ vars.WEB_HOSTNAME }}/api
-          NEXT_PUBLIC_WEBSITE_URL: https://${{ vars.SITE_HOSTNAME }}
+          # The landing page is served from the root of the app's own host.
+          NEXT_PUBLIC_WEBSITE_URL: https://${{ vars.WEB_HOSTNAME }}
           NEXT_PUBLIC_APP_URL: https://${{ vars.WEB_HOSTNAME }}
           NEXT_PUBLIC_SENTRY_DSN: ${{ vars.NEXT_PUBLIC_SENTRY_DSN }}
           NEXT_PUBLIC_SENTRY_ENVIRONMENT: production
           NEXT_PUBLIC_SENTRY_RELEASE: ${{ github.sha }}
+      - name: Put the landing page at the root of the web app
+        run: bash infra/merge-landing.sh apps/web/out ../website/out
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}

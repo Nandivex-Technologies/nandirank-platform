@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import type { AttemptDto } from '@parakh/shared';
 import { Icon } from '../icons';
 import { END_TEXT } from './helpers';
@@ -75,9 +74,9 @@ export function AttemptEnded({ attempt }: { attempt: AttemptDto }) {
               </li>
             ))}
           </ol>
-          <Link href="/" className="btn btn-primary btn-link done-home">
+          <a href="/" className="btn btn-primary btn-link done-home">
             Go to home page
-          </Link>
+          </a>
         </div>
       </aside>
     </main>

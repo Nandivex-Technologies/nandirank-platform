@@ -29,7 +29,7 @@ import json, sys, urllib.parse
 s = json.load(sys.stdin)
 user = urllib.parse.quote(s["username"], safe="")
 pw = urllib.parse.quote(s["password"], safe="")
-print("postgresql://%s:%s@%s:5432/parakh?sslmode=require" % (user, pw, sys.argv[1]))
+print("postgresql://%s:%s@%s:5432/parakh?sslmode=require&connection_limit=15" % (user, pw, sys.argv[1]))
 ' "$DB_HOST")
 unset DB_SECRET
 
@@ -37,6 +37,8 @@ unset DB_SECRET
 {
   echo "NODE_ENV=production"
   echo "PORT=4000"
+  # Caddy serves the API under /api and strips it; the sign-in cookie path has to include it.
+  echo "API_PATH_PREFIX=/api"
   echo "WEB_ORIGIN=${WEB_ORIGIN}"
   echo "AWS_REGION=${AWS_REGION}"
   echo "S3_BUCKET=${FILES_BUCKET}"

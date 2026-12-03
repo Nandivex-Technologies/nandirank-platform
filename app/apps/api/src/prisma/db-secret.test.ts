@@ -9,7 +9,7 @@ describe('db secret', () => {
       'parakh',
     );
     expect(url).toBe(
-      'postgresql://parakh_admin:p%40ss%3A%2Fw%23rd%3F@db.example.com:5432/parakh?sslmode=require',
+      'postgresql://parakh_admin:p%40ss%3A%2Fw%23rd%3F@db.example.com:5432/parakh?sslmode=require&connection_limit=15',
     );
     expect(new URL(url).host).toBe('db.example.com:5432');
   });

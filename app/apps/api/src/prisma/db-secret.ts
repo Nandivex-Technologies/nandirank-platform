@@ -11,11 +11,17 @@ export interface DbSecret {
   password: string;
 }
 
+/**
+ * Prisma's default pool is 2 x CPUs + 1, which is 3 on the one-CPU server. Every background job holds a connection for
+ * its lock while it runs, so that left none for the jobs' own queries or for requests.
+ */
+export const DB_CONNECTION_LIMIT = 15;
+
 /** Builds the connection string. User and password are URL-encoded because RDS passwords contain symbols. */
 export function buildDatabaseUrl(secret: DbSecret, host: string, database: string): string {
   const user = encodeURIComponent(secret.username);
   const password = encodeURIComponent(secret.password);
-  return `postgresql://${user}:${password}@${host}:5432/${database}?sslmode=require`;
+  return `postgresql://${user}:${password}@${host}:5432/${database}?sslmode=require&connection_limit=${DB_CONNECTION_LIMIT}`;
 }
 
 async function fetchSecret(arn: string, region: string): Promise<DbSecret> {

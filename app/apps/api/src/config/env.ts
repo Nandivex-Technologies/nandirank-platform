@@ -56,6 +56,11 @@ const schema = z.object({
   STORAGE_DRIVER: z.enum(['s3', 'memory']).default('memory'),
   S3_BUCKET: z.string().optional(),
   COOKIE_SECURE: z.enum(['true', 'false']).optional(),
+  // Set when a proxy serves the API under a path and strips it (production: /api). Cookie paths include it.
+  API_PATH_PREFIX: z
+    .string()
+    .regex(/^(\/[a-z0-9-]+)*$/, 'API_PATH_PREFIX must look like /api')
+    .default(''),
   ACCESS_TTL_MIN: z.coerce.number().default(15),
   REFRESH_TTL_DAYS: z.coerce.number().default(30),
   OTP_TTL_MIN: z.coerce.number().default(10),
